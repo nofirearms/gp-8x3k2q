@@ -81,6 +81,20 @@ button[disabled]{opacity:.4;pointer-events:none}
 .pbar{height:6px;border-radius:3px;background:var(--s3);overflow:hidden;margin:6px 0;display:none}.pbar i{display:block;height:100%;width:0;background:var(--pri);transition:width .12s}.pbar.ind i{width:35%;animation:indp 1s ease-in-out infinite alternate}@keyframes indp{from{margin-left:0}to{margin-left:65%}}
 #lm{overflow:hidden;display:flex;flex-direction:column;min-height:0;padding:4px 8px}#cl{flex:1;min-height:0;overflow-y:auto}.bulk{margin:8px 0 0;padding:8px 12px;background:var(--s2);border-radius:20px;flex:none}
 .dots{display:inline-flex;flex-direction:column;gap:2px;margin-left:-2px;flex:none}.dots i{display:block;width:6px;height:6px;border-radius:50%}#tree,#cl,#left{overflow-anchor:none}
+
+/* v1.17: slim Joplin-style scrollbars (no visible track, no arrows) */
+::-webkit-scrollbar{width:12px;height:12px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border:2px solid transparent;background-clip:content-box;border-radius:8px;min-height:36px;min-width:36px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.36);background-clip:content-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.26) transparent}}
+/* video "pictures" */
+.vw{width:min(100%,max(320px,calc((100vh - 190px)*16/9)));aspect-ratio:16/9}.vw iframe,.vw video{width:100%;height:100%;border:0;border-radius:12px;background:#000;display:block}
+.ipv{background:var(--s2);border-radius:12px;min-height:160px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:6px 0;padding:6px}.ipv img{max-width:100%;max-height:45vh;border-radius:8px;display:block}.ipv iframe,.ipv video{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000;display:block}
+.vth{position:relative;aspect-ratio:16/9;border-radius:12px;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#fff}.vth svg{position:absolute;width:48px;height:48px;padding:10px;border-radius:50%;background:rgba(0,0,0,.6)}.vth span{position:absolute;left:10px;bottom:8px;font-size:12px}
+/* sync log */
+#syl{max-height:55vh;overflow-y:auto;background:var(--s2);border-radius:12px;padding:8px 10px;font:12px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre-wrap;word-break:break-word}#syl .ll.err{color:var(--err)}#syl .ll.warn{color:var(--arch)}#syl .ll.ok{color:var(--pri)}
 </style></head><body>
 <div id="top"></div><div id="root"></div><div id="toast"></div>
 <dialog id="dlg"><form method="dialog"><p id="dm"></p><input id="di" style="width:100%"><div class="row"><button value="cancel">Cancel</button><button class="g" value="ok">OK</button></div></form></dialog>
@@ -100,7 +114,7 @@ IC.download='M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z';IC.drag_indicator='M11 1
 IC.info='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z';IC.add_photo='M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z';IC.archive='M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z';
 IC.link='M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z';IC.select_all='M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z';
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.16.3',BUILD='2026-12-10';
+const VERSION='1.17.0',BUILD='2026-12-10';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -146,6 +160,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 function ask(msg,val){return new Promise(r=>{const d=$('#dlg'),i=$('#di');$('#dm').textContent=msg;i.style.display=val==null?'none':'';i.value=val||'';d.onclose=()=>r(d.returnValue=='ok'?(val==null?true:i.value.trim()):null);d.showModal()})}
 let _fm=null;const FMAP=()=>_fm||(_fm=new Map(S.folders.map(f=>[f.id,f])));
 const tone=c=>{if(c.state=='Info')return 'info';if(c.state=='Archived')return 'arch';const f=FMAP().get(c.folder);return f?(f.state=='Info'?'info':f.state=='Archived'?'arch':''):''};
+const fcol=(f,anc)=>{if(!f)return '';if(!anc&&(f.state=='Archived'||f.state=='Info'))return '';let g=f,n=0;while(g&&n++<50){if(g.color)return g.color;g=FMAP().get(g.p)}return ''};
+const ccol=c=>tone(c)?'':fcol(FMAP().get(c.folder));
 const inArch=c=>{if(c.state=='Archived')return true;let f=FMAP().get(c.folder),n=0;while(f&&n++<50){if(f.state=='Archived')return true;f=FMAP().get(f.p)}return false};
 const archDue=cs=>{const t=today();cs.forEach(c=>{if(inArch(c))c.due=t})};
 const isInfoCard=c=>{if(c.state=='Info')return true;const f=FMAP().get(c.folder);return !!f&&f.state=='Info'};
@@ -260,7 +276,7 @@ function commit(){const c=cur();V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);toa
 async function closeCard(id=V.cur){if(dirty(id)&&!await ask('Discard unsaved changes?'))return;
   if(V.newIds.has(id))S.cards=S.cards.filter(c=>c.id!=id);else if(dirty(id))revert(id);closeTab(id)}
 function tabs(){const t=$('#top');t.innerHTML='';t.append(h('button',{cls:'chip'+(V.cur?'':' on'),onclick:lib},ic('menu',18),'Library'));V.tabs.forEach(id=>{const c=S.cards.find(x=>x.id==id);if(c)t.append(h('button',{cls:'chip'+(id==V.cur?' on':''),onclick:()=>showTab(id)},c.name||'Untitled',h('span',{cls:'tx',title:'Close card',onclick:e=>{e.stopPropagation();closeCard(id)}},ic('close',14))))});
-  t.append(h('span',{style:'flex:1'}),h('button',{cls:'ib',title:'History — cards practiced today',onclick:()=>{hDay=0;historyModal()}},ic('history',20)),h('button',{cls:'ib',title:'Statistics',onclick:statsDeck},ic('bar_chart',20)),h('button',{cls:'ib',id:'pz',title:'Pause all timers',style:'display:none',onclick:pauseAll},ic('pause',18)),h('button',{cls:'ib',id:'sy',title:'OneDrive sync',style:'display:none',onclick:syClick},ic('cloud',20)),h('button',{cls:'ib',title:'Settings',onclick:settings},ic('settings',20)));pzUpd();syUi()}
+  t.append(h('span',{style:'flex:1'}),h('button',{cls:'ib',id:'pz',title:'Pause all timers',style:'display:none',onclick:pauseAll},ic('pause',18)),h('button',{cls:'ib',title:'History — cards practiced today',onclick:()=>{hDay=0;historyModal()}},ic('history',20)),h('button',{cls:'ib',title:'Statistics',onclick:statsDeck},ic('bar_chart',20)),h('button',{cls:'ib',id:'sy',title:'OneDrive sync (right-click: sync log)',style:'display:none',onclick:syClick,oncontextmenu:e=>{e.preventDefault();syLogDlg()}},ic('cloud',20)),h('button',{cls:'ib',title:'Settings',onclick:settings},ic('settings',20)));pzUpd();syUi()}
 function closeTab(id=V.cur){const was=id==V.cur;if(was)stopRun();else if(RS[id])RS[id].run=false;delete RS[id];delete V.snap[id];delete V.mode[id];V.newIds.delete(id);V.tabs=V.tabs.filter(x=>x!=id);
   if(was){V.cur=V.tabs.at(-1)||null;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false}save(id);if(was)enter();tabs();draw()}
 function defImgBlob(){const c=document.createElement('canvas');c.width=1000;c.height=520;const x=c.getContext('2d');x.fillStyle='#1c2024';x.fillRect(0,0,1000,520);
@@ -284,21 +300,21 @@ function libView(r){r.className='lib';r.style.display='';let lim=300,curCs=[],rp
   const stat=ids=>{let n=0,t=0;if(!DC)return [0,0];if(!ids)DC.forEach(v=>{n+=v[0];t+=v[1]});else ids.forEach(i=>{const v=DC.get(i);if(v){n+=v[0];t+=v[1]}});return [n,t]};
   const bulkFill=()=>{const n=checked.size;bulk.style.display=n?'flex':'none';bulk.replaceChildren(h('b',{},n+' selected'),h('button',{onclick:()=>moveDlg([...checked])},ic('folder',18),'Move to folder…'),h('select',{title:'Set state of the selected cards',onchange:e=>{const v=e.target.value;if(!v)return;const ids=[...checked];bulkSet(ids,c=>{c.state=v;if(v=='Archived')c.due=today()});checked.clear();save(...ids);toast(ids.length+' card(s) → '+v);draw()}},h('option',{value:''},'State…'),...ST.map(x=>h('option',{value:x},x))),h('button',{onclick:()=>delCards([...checked])},ic('delete',18),'Delete'),h('button',{onclick:()=>{checked.clear();fill()}},'Clear selection'))};
   const rpFill=async()=>{const c=S.cards.find(x=>x.id==selCard);if(!c){rpStamp='';rp.replaceChildren(h('p',{cls:'mut'},'Select a card to see its details.'));return}
-    try{const im0=c.imgs&&c.imgs[0],stamp=JSON.stringify([c.id,c.name,c.state,c.due,c.algo,c.freq,c.count,c.total,c.tags,(c.parts||[]).length,c.rootSel,c.scaleSel,c.modeSel,c.comment,c.message,im0&&im0.id,c.folder,(c.auds||[]).length,im0&&(im0.strokes||[]).length]);if(stamp==rpStamp)return;
+    try{const im0=c.imgs&&c.imgs[0],stamp=JSON.stringify([c.id,c.name,c.state,c.due,c.algo,c.freq,c.count,c.total,c.tags,(c.parts||[]).length,c.rootSel,c.scaleSel,c.modeSel,c.comment,c.message,im0&&(im0.id||(im0.vid&&im0.vid.url)),ccol(c),c.folder,(c.auds||[]).length,im0&&(im0.strokes||[]).length]);if(stamp==rpStamp)return;
       const els=cardInfo(c),ths=els.filter(e=>e&&e._ready);await Promise.race([Promise.all(ths.map(t=>t._ready)),new Promise(r=>setTimeout(r,250))]);if(selCard!==c.id||!rp.isConnected)return;rpStamp=stamp;rp.replaceChildren(...els)}
     catch(e){rpStamp='';rp.replaceChildren(h('p',{cls:'mut'},'Could not show this card: '+(e&&e.message||e)))}};
   const fill=()=>{_fm=null;subM=new Map();chAll=new Map();S.folders.forEach(f=>{(chAll.get(f.p)||chAll.set(f.p,[]).get(f.p)).push(f)});const td0=today();DC=new Map();S.cards.forEach(c=>{if(c.deck==S.deck&&okc(c)&&FS.get(c.folder)!='Info'){const k=c.folder||null;let v=DC.get(k);if(!v)DC.set(k,v=[0,0]);v[1]++;if(c.due<=td0)v[0]++}});const okm=new Map(),fs=S.folders.filter(f=>f.deck==S.deck),q=qf.toLowerCase(),chm=new Map();fs.forEach(f=>{const k=f.p||null;(chm.get(k)||chm.set(k,[]).get(k)).push(f)});const kids=id=>chm.get(id)||[],
-      mt=f=>f.name.toLowerCase().includes(q)||(f.tags||[]).some(t=>t.toLowerCase().includes(q))||kids(f.id).some(mt),showF=f=>showAF||(f.state||'Active')!='Archived',okf0=f=>revF(f.id)||showF(f)&&(!q||mt(f))&&(!hideEmpty||stat(sub(f.id))[0]>0||f.id===selF||f.state=='Info'||sub(f.id).includes(selF)||sub(f.id).some(i=>(FMAP().get(i)||{}).state=='Info'));
+      mt=f=>f.name.toLowerCase().includes(q)||(f.tags||[]).some(t=>t.toLowerCase().includes(q))||kids(f.id).some(mt),showF=f=>showAF||(f.state||'Active')!='Archived'||sub(f.id).includes(selF),okf0=f=>revF(f.id)||showF(f)&&(!q||mt(f))&&(!hideEmpty||stat(sub(f.id))[0]>0||f.id===selF||f.state=='Info'||sub(f.id).includes(selF)||sub(f.id).some(i=>(FMAP().get(i)||{}).state=='Info'));
     const okf=f=>{let v=okm.get(f.id);if(v===undefined){v=!!okf0(f);okm.set(f.id,v)}return v};
-    const row=(f,d)=>{const [n,t]=stat(f?sub(f.id):null),inf=!!f&&f.state=='Info',tot=inf?S.cards.filter(c=>c.deck==S.deck&&okv(c)&&sub(f.id).includes(c.folder)).length:0,hk=!!f&&kids(f.id).some(okf),col=!!f&&!!f.collapsed&&!q,dts=(()=>{if(!f||REVEAL.has(f.id))return null;const ds=sub(f.id).slice(1).map(i=>FMAP().get(i)).filter(Boolean),ar=!showAF&&ds.some(g=>g.state=='Archived'),gr=hideEmpty&&ds.some(g=>showF(g)&&!okf(g));if(!ar&&!gr)return null;return h('span',{cls:'dots'},ar?h('i',{style:'background:var(--arch)'}):null,gr?h('i',{style:'background:var(--mut)'}):null)})();const el=h('div',{cls:'fi'+(selF===(f?f.id:null)?' on':'')+(n||inf?'':' dim')+(f&&f.state=='Archived'?' arch':'')+(inf?' info':''),style:'margin-left:'+d*14+'px'+(f&&f.color?';color:'+f.color:''),oncontextmenu:e=>{e.preventDefault();lpAt=Date.now();folderMenu(f,e.clientX,e.clientY)},onclick:()=>{if(Date.now()-dragEnd<250)return;selF=f?f.id:null;fill()}},hk?h('button',{cls:'k',style:'width:22px;height:22px;margin-left:-4px',title:col?'Expand':'Collapse',onclick:e=>{e.stopPropagation();f.collapsed=!f.collapsed;if(f.collapsed&&sub(f.id).includes(selF))selF=f.id;save();fill()}},ic(col?'chevron_right':'expand_more',18)):h('span',{style:'width:18px;flex:none'}),ic(f?(f.state=='Archived'?'archive':f.state=='Info'?'info':'folder'):'apps',18),dts,h('span',{style:'flex:1'},f?f.name:'All'),h('span',{cls:'cnt'},inf?String(tot):n+' / '+t));if(f){el._fid=f.id;dragSort(el,el,{key:f.id,items:()=>[...tree.children].filter(x=>x._fid).map(x=>({el:x,key:x._fid})),drop:moveFolder,into:true,press:(x,y)=>folderMenu(f,x,y)})}return el};
+    const row=(f,d)=>{const [n,t]=stat(f?sub(f.id):null),inf=!!f&&f.state=='Info',tot=inf?S.cards.filter(c=>c.deck==S.deck&&okv(c)&&sub(f.id).includes(c.folder)).length:0,hk=!!f&&kids(f.id).some(okf),col=!!f&&!!f.collapsed&&!q,dts=(()=>{if(!f||REVEAL.has(f.id))return null;const ds=sub(f.id).slice(1).map(i=>FMAP().get(i)).filter(Boolean),ar=ds.some(g=>g.state=='Archived'&&!showF(g)),gr=hideEmpty&&ds.some(g=>showF(g)&&!okf(g));if(!ar&&!gr)return null;return h('span',{cls:'dots'},ar?h('i',{style:'background:var(--arch)'}):null,gr?h('i',{style:'background:var(--mut)'}):null)})();const el=h('div',{cls:'fi'+(selF===(f?f.id:null)?' on':'')+(n||inf?'':' dim')+(f&&f.state=='Archived'?' arch':'')+(inf?' info':''),style:'margin-left:'+d*14+'px'+(f&&fcol(f)?';color:'+fcol(f):''),oncontextmenu:e=>{e.preventDefault();lpAt=Date.now();folderMenu(f,e.clientX,e.clientY)},onclick:()=>{if(Date.now()-dragEnd<250)return;selF=f?f.id:null;fill()}},hk?h('button',{cls:'k',style:'width:22px;height:22px;margin-left:-4px',title:col?'Expand':'Collapse',onclick:e=>{e.stopPropagation();f.collapsed=!f.collapsed;if(f.collapsed&&sub(f.id).includes(selF))selF=f.id;save();fill()}},ic(col?'chevron_right':'expand_more',18)):h('span',{style:'width:18px;flex:none'}),ic(f?(f.state=='Archived'?'archive':f.state=='Info'?'info':'folder'):'apps',18),dts,h('span',{style:'flex:1'},f?f.name:'All'),h('span',{cls:'cnt'},inf?String(tot):n+' / '+t));if(f){el._fid=f.id;dragSort(el,el,{key:f.id,items:()=>[...tree.children].filter(x=>x._fid).map(x=>({el:x,key:x._fid})),drop:moveFolder,into:true,press:(x,y)=>folderMenu(f,x,y)})}return el};
     const rows=[row(null,0)];(function w(p,d){kids(p).forEach(f=>{if(okf(f)){rows.push(row(f,d));if(!f.collapsed||q)w(f.id,d+1)}})})(null,0);{const sc=tree.scrollTop;tree.replaceChildren(...rows);tree.scrollTop=sc}
-    const fo=S.folders.find(f=>f.id==selF),ids=selF?sub(selF):null,is2=ids&&new Set(ids),td=today(),st=stat(ids),qq=qc.toLowerCase();title.textContent=fo?fo.name:'All';title.style.color=(fo&&fo.color)||'';{const cc={i:0,t:0,n:0,a:0};S.cards.forEach(c=>{if(c.deck!=S.deck||(is2&&!is2.has(c.folder)))return;if(inArch(c))cc.a++;else if(isInfoCard(c))cc.i++;else if(c.due<=td)cc.t++;else cc.n++});
+    const fo=S.folders.find(f=>f.id==selF),ids=selF?sub(selF):null,is2=ids&&new Set(ids),td=today(),st=stat(ids),qq=qc.toLowerCase();title.textContent=fo?fo.name:'All';title.style.color=fo?(fo.state=='Info'?'var(--info)':fo.state=='Archived'?'var(--arch)':fcol(fo)):'';{const cc={i:0,t:0,n:0,a:0};S.cards.forEach(c=>{if(c.deck!=S.deck||(is2&&!is2.has(c.folder)))return;if(inArch(c))cc.a++;else if(isInfoCard(c))cc.i++;else if(c.due<=td)cc.t++;else cc.n++});
       const sp=(n,col)=>n?h('span',{style:'color:'+col+';margin-right:8px'},String(n)):null,es=(fo&&fo.state=='Info')?'':est(ids).replace(/^ · /,'');
       cnt.replaceChildren(...[sp(cc.i,'var(--info)'),sp(cc.t,'var(--fg)'),sp(cc.n,'var(--mut)'),sp(cc.a,'var(--arch)'),es?h('span',{cls:'mut'},es):null].filter(Boolean))}ftg.replaceChildren(...(((fo&&fo.tags)||[]).map(t=>h('span',{cls:'tag'},t))));
     const vis=c=>(c.state||'Active')=='Archived'?showArC:isInfoCard(c)?(showND||!!selF):(showND||c.due<=td),cs=S.cards.filter(c=>c.deck==S.deck&&fvis(c)&&(!is2||is2.has(c.folder))&&vis(c)&&(!qq||(c.name||'Untitled').toLowerCase().includes(qq)||(c.tags||[]).some(t=>t.toLowerCase().includes(qq)))).sort((a,b)=>(isInfoCard(b)&&(b.state||'Active')!='Archived')-(isInfoCard(a)&&(a.state||'Active')!='Archived')||(a.due<b.due?-1:1));curCs=cs;
     cl.replaceChildren(...(cs.length?cs.slice(0,lim).map(c=>h('div',{cls:'tile'+(c.id==selCard?' sel':'')+(tone(c)?' '+tone(c):''),style:'cursor:pointer',onclick:e=>{if(Date.now()-dragEnd<250||e.target.closest('button,input'))return;selCard=c.id;cl.querySelectorAll('.tile.sel').forEach(x=>x.classList.remove('sel'));e.currentTarget.classList.add('sel');rpFill()}},
       h('input',{type:'checkbox',checked:checked.has(c.id),onchange:e=>{e.target.checked?checked.add(c.id):checked.delete(c.id);bulkFill()}}),
-      h('div',{},h('b',{},c.name||'Untitled'),h('div',{cls:'mut'},(c.state=='Info'?'info':'due '+c.due)+(()=>{const f=FMAP().get(c.folder);return f?' · '+f.name:''})()),(c.tags&&c.tags.length)?h('div',{cls:'tags',style:'margin-top:3px'},...c.tags.map(t=>h('span',{cls:'tag',style:'cursor:pointer;padding:1px 8px',onclick:e=>{e.stopPropagation();qc=t;draw()}},t))):null),
+      h('div',{},h('b',{style:ccol(c)?'color:'+ccol(c):''},c.name||'Untitled'),h('div',{cls:'mut'},(c.state=='Info'?'info':'due '+c.due)+(()=>{const f=FMAP().get(c.folder);return f?' · '+f.name:''})()),(c.tags&&c.tags.length)?h('div',{cls:'tags',style:'margin-top:3px'},...c.tags.map(t=>h('span',{cls:'tag',style:'cursor:pointer;padding:1px 8px',onclick:e=>{e.stopPropagation();qc=t;draw()}},t))):null),
       h('button',{cls:'ib g',title:'Train',onclick:()=>openCard(c.id)},ic('play_arrow',22)),h('button',{cls:'ib',title:'Edit',onclick:()=>openCard(c.id,true)},ic('edit',18)))):[h('p',{cls:'mut'},'No cards.')]),...(cs.length>lim?[h('button',{onclick:()=>{lim+=300;fill()}},'Show more ('+(cs.length-lim)+' left)')]:[]));
     [...cl.children].forEach((el,i)=>{const c=cs[i];if(c&&el.classList&&el.classList.contains('tile'))dragCard(el,()=>checked.has(c.id)?[...checked]:[c.id],dropCards)});
     {const td2=today();let t=0;S.cards.forEach(c=>{if(c.deck==S.deck&&(c.state||'Active')=='Active'&&(FS.get(c.folder)||'Active')=='Active'&&c.due<=td2)t+=c.parts.reduce((a,p)=>a+dur(p),0)});const m=Math.round(t/60);ptime.textContent='≈ '+(m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min');ptime.style.display=m?'':'none'}
@@ -306,7 +322,7 @@ function libView(r){r.className='lib';r.style.display='';let lim=300,curCs=[],rp
   const left=h('div',{id:'left'},h('div',{style:'position:relative'},ptime,h('button',{cls:'chip',style:'justify-content:space-between;width:100%',title:'Decks',onclick:decks},h('span',{style:'display:inline-flex;align-items:center'},dk.name,(()=>{const m=dueByDeck(),n=S.decks.filter(k=>k.id!=S.deck&&m[k.id][0]>0).length;return n?h('span',{cls:'bdg',title:n+' other deck(s) have cards due today'},n):null})()),ic('expand_more',20))),
     h('input',{placeholder:'Search folders',value:qf,oninput:e=>{qf=e.target.value;fill()}}),tree,
     h('div',{cls:'row',style:'margin:0'},
-      h('button',{cls:'ib',title:'New folder (top level)',onclick:()=>folderDlg({id:uid(),name:'',p:null,deck:S.deck,algo:'constant',startFreq:1},true)},ic('create_new_folder',20)),
+      h('button',{cls:'ib',title:'New folder inside the selected folder',onclick:()=>{const f=FMAP().get(selF);if(f)f.collapsed=false;folderDlg({id:uid(),name:'',p:f?f.id:null,deck:S.deck,algo:'constant',startFreq:1},true)}},ic('create_new_folder',20)),
       
       h('button',{cls:'ib'+(hideEmpty?'':' g'),title:hideEmpty?'Show all folders':'Showing all folders — click to hide folders with no cards today',onclick:()=>{hideEmpty=!hideEmpty;NEWF.clear();draw()}},ic(hideEmpty?'visibility_off':'visibility',20)),h('button',{cls:'ib'+(showAF?' g':''),title:showAF?'Hide archived folders':'Show archived folders',onclick:()=>{showAF=!showAF;draw()}},ic('archive',20))));
   const main=h('div',{id:'lm'},h('div',{cls:'row',style:'margin:0 0 6px'},h('input',{placeholder:'Search cards',value:qc,style:'flex:1;min-width:100px',oninput:e=>{qc=e.target.value;fill()}}),
@@ -324,8 +340,8 @@ function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{};return Objec
 function archiveHist(cs){S.legacy=S.legacy||{hist:{}};const L=S.legacy;L.hist=L.hist||{};L.delReps=L.delReps||{};
   cs.forEach(c=>{const m={};let any=false;for(const k in (c.hist||{})){const x=c.hist[k];if(x.sec>0||x.plays>0){m[k]={sec:x.sec,plays:x.plays};any=true}}if(any)L.hist['del:'+c.deck+':'+c.id]=m;L.delReps[c.deck]=(L.delReps[c.deck]||0)+(c.count||0)})}
 function cardInfo(c){const fo=S.folders.find(f=>f.id==c.folder),dk=S.decks.find(k=>k.id==c.deck),im=c.imgs&&c.imgs[0],tags=[c.rootSel,c.scaleSel,c.modeSel].filter(Boolean).join(' · '),kv=(l,v)=>[h('span',{cls:'mut'},l),h('b',{},v)];
-  return [h('h2',{style:'margin:0;font-size:20px;font-weight:500;color:var('+({info:'--info',arch:'--arch'}[tone(c)]||'--pri')+')'},c.name||'Untitled'),h('div',{cls:'mut'},[dk&&dk.name,fo&&fo.name].filter(Boolean).join(' / ')),tags?h('div',{},tags):null,
-    (c.tags&&c.tags.length)?h('div',{cls:'tags'},...c.tags.map(t=>h('span',{cls:'tag',style:'padding:1px 8px'},t))):null,im?thumb(im):null,
+  return [h('h2',{style:'margin:0;font-size:20px;font-weight:500;color:'+(({info:'var(--info)',arch:'var(--arch)'})[tone(c)]||ccol(c)||'var(--pri)')},c.name||'Untitled'),h('div',{cls:'mut'},[dk&&dk.name,fo&&fo.name].filter(Boolean).join(' / ')),tags?h('div',{},tags):null,
+    (c.tags&&c.tags.length)?h('div',{cls:'tags'},...c.tags.map(t=>h('span',{cls:'tag',style:'padding:1px 8px'},t))):null,im?(im.vid?vthumb(im):thumb(im)):null,
     isInfoCard(c)?null:h('div',{cls:'stat'},...kv('Next review',c.due),...kv('Algorithm',algoOf(c).name+' · step '+c.freq),...kv('Finished',c.count||0),...kv('Total time',hms(c.total||0))),
     c.parts.length?h('div',{cls:'mut'},...c.parts.map(p=>h('div',{},(p.name||'Part')+' · '+p.bpm+' bpm · '+mmss(dur(p))))):null,
     c.auds.length?h('div',{cls:'mut'},'Audio: '+c.auds.map(a=>a.name).join(', ')):null,c.message?h('div',{style:'font-style:italic'},c.message):null,c.comment?h('div',{cls:'mut',style:'white-space:pre-wrap'},c.comment):null,
@@ -433,7 +449,7 @@ async function openAudioEditor(o={}){const c=cur();if(!c)return;const d=$('#ae')
   if(o.file){await load(await o.file.arrayBuffer());E.edited=false;E.srcBlob=o.file}else if(o.id){try{await load(await (await mGet(o.id)).arrayBuffer());E.undo=[];E.dirty=false;E.edited=false;const it=c.auds[E.idx];if(it){E.speed=it.speed||100;sp.setv(E.speed);au.playbackRate=E.speed/100;E.vol=it.vol??100;vol.setv(E.vol);au.volume=E.vol/100;E.loop=!!it.loop;loopBtn.classList.toggle('g',E.loop);if(it.b>it.a){E.a=Math.max(0,it.a);E.b=Math.min(dur(),it.b)}paint();info()}}catch(e){st.textContent='Could not load audio'}}else if(o.record)recBtn.click()}
 document.addEventListener('dragover',e=>{e.preventDefault();if(cur())document.body.classList.add('drag')});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
-document.addEventListener('drop',async e=>{e.preventDefault();document.body.classList.remove('drag');const c=cur();if(!c)return;let au=null;for(const f of [...e.dataTransfer.files]){if(f.type.startsWith('image/'))await addImg(c,f);else if(f.type.startsWith('audio/')&&!au)au=f}if(au)openAudioEditor({file:au,name:au.name.replace(/\.[^.]+$/,'')})});
+document.addEventListener('drop',async e=>{e.preventDefault();document.body.classList.remove('drag');const c=cur();if(!c)return;if(IMG){const f0=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/'));if(f0)IMG.setBlob(f0);return}let au=null;for(const f of [...e.dataTransfer.files]){if(f.type.startsWith('image/'))await addImg(c,f);else if(f.type.startsWith('audio/')&&!au)au=f}if(au)openAudioEditor({file:au,name:au.name.replace(/\.[^.]+$/,'')})});
 let MIC=null,micT=0;
 async function getMic(){clearTimeout(micT);if(MIC&&MIC.getTracks().some(t=>t.readyState=='live'))return MIC;MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});return MIC}
 const micRelease=()=>{clearTimeout(micT);return;micT=setTimeout(()=>{if(MIC)MIC.getTracks().forEach(t=>t.stop());MIC=null},300000)};
@@ -461,7 +477,7 @@ const MIMES={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp
 async function exportAll(){toast('Preparing export…');const EXT={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/ogg':'ogg','audio/mp4':'m4a','audio/flac':'flac','audio/webm':'webm'},ents=[],seen=new Map();
   const nameOf=async id=>{if(!id)return '';if(seen.has(id))return seen.get(id);const b=await mGet(id);if(!b){seen.set(id,'');return ''}const n=/\.[a-z0-9]{2,4}$/i.test(id)?id:id+'.'+(EXT[b.type]||'bin');seen.set(id,n);ents.push({name:'media/'+n,blob:b});return n};
   const data={app:'guitar-practice',format:2,exported:Date.now(),decks:S.decks,folders:S.folders,presets:S.presets||[],algos:S.algos,legacy:S.legacy,deck:S.deck,cards:[]};
-  try{for(const c of S.cards){const k=JSON.parse(JSON.stringify(c));for(const im of k.imgs||[])im.id=await nameOf(im.id);for(const a of k.auds||[])a.id=await nameOf(a.id);k.imgs=(k.imgs||[]).filter(x=>x.id);k.auds=(k.auds||[]).filter(x=>x.id);data.cards.push(k)}
+  try{for(const c of S.cards){const k=JSON.parse(JSON.stringify(c));for(const im of k.imgs||[])if(!im.vid)im.id=await nameOf(im.id);for(const a of k.auds||[])a.id=await nameOf(a.id);k.imgs=(k.imgs||[]).filter(x=>x.id||x.vid);k.auds=(k.auds||[]).filter(x=>x.id);data.cards.push(k)}
     ents.unshift({name:'data.json',blob:new Blob([JSON.stringify(data)],{type:'application/json'})});await saveFile('guitar-practice-backup-'+today()+'.zip',await zipBuild(ents),m=>toast(m))}catch(e){toast('Export failed: '+(e&&e.message||e))}}
 async function importAll(file){let d,z=null;
   try{if(/\.zip$/i.test(file.name)){z=await zipRead(file);const jb=await z.get('data.json');if(!jb)throw new Error('no data.json');d=JSON.parse(await jb.text())}else d=JSON.parse(await file.text())}catch(e){toast('Could not read this file ('+(e&&e.message||e)+')');return}
@@ -573,7 +589,7 @@ function folderDlg(f,isNew){const d=$('#md');d.innerHTML='';f.tags=f.tags||[];le
   const ok=()=>{const n=nm.value.trim();if(isNew){if(!n){toast('Enter a folder name');nm.focus();return}f.name=n;if(nd!=f.deck){f.deck=nd;f.p=null}NEWF.add(f.id);S.folders.push(f);if(f.deck!=S.deck)S.deck=f.deck;selF=f.id;{let g=S.folders.find(x=>x.id==f.p),n=0;while(g&&n++<50){g.collapsed=false;g=S.folders.find(x=>x.id==g.p)}}save();d.close();draw();return}
     if(n)f.name=n;if((f.state||'Active')=='Archived'&&st0!='Archived')archDue(S.cards.filter(c=>sub(f.id).includes(c.folder)));if(nd!=f.deck){const k=S.decks.find(x=>x.id==nd);moveFolderDeck(f,nd);selF=null;toast('Moved to deck “'+(k?k.name:'')+'”')}save();d.close();draw()};
   const nm=h('input',{value:f.name,onkeydown:e=>{if(e.key=='Enter'){e.preventDefault();ok()}}});
-  d.append(h('h3',{},isNew?'New folder':'Folder'),fld('Name',nm),fld('Color',h('div',{cls:'row',style:'margin:0'},(()=>{const ci=h('input',{type:'color',value:f.color||'#8ee59b',style:'padding:0;width:56px;height:34px',oninput:e=>{f.color=e.target.value}});return [ci,h('button',{type:'button',onclick:()=>{delete f.color;ci.value='#8ee59b'}},'Reset')]})())),fld('Default card name',h('input',{value:f.cardName||'',placeholder:'Name for new cards in this folder',oninput:e=>{f.cardName=e.target.value}})),fld('Tags',tagsEd(f.tags,()=>save())),fld('State',h('select',{onchange:e=>{f.state=e.target.value}},STF.map(x=>h('option',{selected:x==(f.state||'Active')},x)))),
+  d.append(h('h3',{},isNew?'New folder':'Folder'),fld('Name',nm),fld('Color (subfolders inherit it unless they have their own)',h('div',{cls:'row',style:'margin:0'},(()=>{const inh=fcol(FMAP().get(f.p),1)||'#8ee59b',ci=h('input',{type:'color',value:f.color||inh,style:'padding:0;width:56px;height:34px',oninput:e=>{f.color=e.target.value}});return [ci,h('button',{type:'button',onclick:()=>{delete f.color;ci.value=inh}},'Reset')]})())),fld('Default card name',h('input',{value:f.cardName||'',placeholder:'Name for new cards in this folder',oninput:e=>{f.cardName=e.target.value}})),fld('Tags',tagsEd(f.tags,()=>save())),fld('State',h('select',{onchange:e=>{f.state=e.target.value}},STF.map(x=>h('option',{selected:x==(f.state||'Active')},x)))),
     fld('Deck (moves the folder with subfolders and all cards)',h('select',{onchange:e=>{nd=e.target.value}},S.decks.map(k=>h('option',{value:k.id,selected:k.id==f.deck},k.name)))),
     fld('Default training preset for new cards',h('select',{onchange:e=>{f.preset=e.target.value||null}},h('option',{value:''},'— none (no parts) —'),S.presets.map(pr=>h('option',{value:pr.id,selected:pr.id==f.preset},pr.name)))),
     fld('Default algorithm for new cards',h('select',{onchange:e=>{f.algo=e.target.value}},S.algos.map(a=>h('option',{value:a.id,selected:a.id==(f.algo||'fibonacci')},a.name)))),fld('Default start step',scr(f.startFreq??2,{min:0,max:999,on:v=>{f.startFreq=v}})),
@@ -599,7 +615,7 @@ function multi(k,c){const d=$('#md'),sel=new Set(c[k]);d.innerHTML='';const box=
 function trainPanel(c){
   M.sub=c.sub||1;
   const fo=S.folders.find(f=>f.id==c.folder);
-  const info=h('div',{cls:'box'},h('div',{style:'display:flex;justify-content:space-between'},h('h2',{cls:tone(c)},c.name||'Untitled'),h('button',{cls:'ib',title:'Card settings',onclick:()=>setDrawer(true)},ic('edit',18))),
+  const info=h('div',{cls:'box'},h('div',{style:'display:flex;justify-content:space-between'},h('h2',{cls:tone(c),style:ccol(c)?'color:'+ccol(c):''},c.name||'Untitled'),h('button',{cls:'ib',title:'Card settings',onclick:()=>setDrawer(true)},ic('edit',18))),
     fo&&h('div',{},fo.name),h('div',{},algoOf(c).name+' · ',h('b',{},c.freq)),
     h('div',{},'Count · ',h('b',{},c.count)),h('div',{},'Last training · ',h('b',{},rel(c.last))),
     h('div',{},'Due · ',h('b',{},c.due)),h('div',{},'Created · ',h('b',{},new Date(c.created).toLocaleString())),
@@ -647,16 +663,16 @@ function editPanel(c){
 const rd=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 async function shrink(b){const m=await createImageBitmap(b),k=Math.min(1,1600/Math.max(m.width,m.height)),c=h('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
 async function addImg(c,f){const id=await mAdd(await shrink(f));c.imgs=c.imgs.filter(im=>!(im.def&&!(im.strokes||[]).length));c.imgs.push({id,strokes:[]});V.ci=c.imgs.length-1;draw()}
-async function copyImg(c){const im=c.imgs[V.ci];if(!im){toast('No image to copy');return}
+async function copyImg(c){const im=c.imgs[V.ci];if(!im){toast('No image to copy');return}if(im.vid){toast('This is a video — nothing to copy');return}
   try{const mk=(async()=>{const bm=await createImageBitmap(await mGet(im.id)),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>cv.toBlob(r,'image/png'))})();
     await navigator.clipboard.write([new ClipboardItem({'image/png':mk})]);toast('Image copied (without drawings)')}catch(e){toast('Could not copy the image'+(e&&e.name?' ('+e.name+')':''))}}
-async function replaceImg(c,f){const id=await mAdd(await shrink(f)),im=c.imgs[V.ci];if(!im){c.imgs.push({id,strokes:[]});V.ci=c.imgs.length-1}else{im.id=id;im.strokes=[];delete im.def}draw()}
 function carousel(c){const n=c.imgs.length;if(n<2)return h('div',{id:'car',style:'display:none'});V.ci=Math.min(V.ci,n-1);
   const go=i=>{V.ci=(i+n)%n;stage(c);$('#car').replaceWith(carousel(c))};
   return h('div',{id:'car'},h('button',{cls:'ib',title:'Previous image',onclick:()=>go(V.ci-1)},ic('chevron_left',22)),...c.imgs.map((_,i)=>h('button',{cls:'cdot'+(i==V.ci?' on':''),title:(i+1)+' / '+n,onclick:()=>go(i)},h('i'))),h('button',{cls:'ib',title:'Next image',onclick:()=>go(V.ci+1)},ic('chevron_right',22)))}
 const BR={pen:{w:3,a:1},marker:{w:8,a:1},hl:{w:18,a:.35}};
 function zoomBy(f,abs){V.zoom=abs||Math.max(.25,Math.min(5,V.zoom*f));const c0=cur();if(c0){c0.zoom=V.zoom;save()}const img=$('#stage img');if(img){img.style.maxWidth=img.style.maxHeight=V.zoom==1?'':'none';img.style.width=V.zoom==1?'':Math.round((V.fitW||img.clientWidth)*V.zoom)+'px'}const l=$('#zl');if(l)l.textContent=Math.round(V.zoom*100)+'%'}
-function stage(c){const st=$('#stage');st.innerHTML='';const im=c.imgs[V.ci];if(!im){st.append(h('p',{cls:'mut',style:'margin:auto'},'No image — paste (Ctrl+V) or add a file'));return}
+function stage(c){const st=$('#stage');st.innerHTML='';const im=c.imgs[V.ci];if(!im){st.append(h('p',{cls:'mut',style:'margin:auto'},'No image — paste (Ctrl+V) or use the image button'));return}
+  if(im.vid){st.onwheel=null;st.append(h('div',{cls:'iw vw'},vframe(im.vid)));return}
   const img=h('img'),cv=h('canvas',{cls:'on'});let cu=null;
   if(V.zoom!=1&&V.fitW){img.style.maxWidth=img.style.maxHeight='none';img.style.width=Math.round(V.fitW*V.zoom)+'px'}
   const fit=()=>{img.style.width=img.style.maxWidth=img.style.maxHeight='';V.fitW=img.clientWidth;if(V.zoom!=1){const w=img.clientWidth;img.style.maxWidth=img.style.maxHeight='none';img.style.width=Math.round(w*V.zoom)+'px'}};
@@ -672,7 +688,7 @@ function stage(c){const st=$('#stage');st.innerHTML='';const im=c.imgs[V.ci];if(
   cv.onpointerup=()=>{if(cu&&cu.sel){const q=V.sel;if(Math.abs(q.x1-q.x0)<.01||Math.abs(q.y1-q.y0)<.01)V.sel=null;paint();$('#dp').replaceWith(dpanel())}cu=null};
   st.onwheel=e=>{if(e.ctrlKey){e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)}};
   st.append(h('div',{cls:'iw'},img,cv));curUpd()}
-async function selToCard(){const c=cur(),im=c.imgs[V.ci],q=V.sel;if(!im||!q)return;const x0=Math.min(q.x0,q.x1),y0=Math.min(q.y0,q.y1),w=Math.abs(q.x1-q.x0),hh=Math.abs(q.y1-q.y0);
+async function selToCard(){const c=cur(),im=c.imgs[V.ci],q=V.sel;if(!im||!q||im.vid)return;const x0=Math.min(q.x0,q.x1),y0=Math.min(q.y0,q.y1),w=Math.abs(q.x1-q.x0),hh=Math.abs(q.y1-q.y0);
   const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);mUrl(im.id).then(u=>{i.src=u})}),cv=document.createElement('canvas');
   cv.width=Math.max(1,Math.round(w*img.naturalWidth));cv.height=Math.max(1,Math.round(hh*img.naturalHeight));cv.getContext('2d').drawImage(img,x0*img.naturalWidth,y0*img.naturalHeight,cv.width,cv.height,0,0,cv.width,cv.height);
   const strokes=im.strokes.filter(s=>s.p.some(p=>p[0]>=x0&&p[0]<=x0+w&&p[1]>=y0&&p[1]<=y0+hh)).map(s=>({...s,w:(s.w||3)/w,p:s.p.map(p=>[(p[0]-x0)/w,(p[1]-y0)/hh])}));
@@ -685,14 +701,46 @@ function dpanel(){curUpd();const c=cur(),t=(n,k,ti)=>h('button',{cls:'tb'+(V.too
   return h('div',{id:'dp'},t('edit','pen','Pen'),t('brush','marker','Marker'),t('highlight','hl','Highlighter'),t('eraser','eraser','Eraser (right mouse button also erases)'),t('crop','select','Select area to turn into a new card'),V.tool=='select'&&V.sel&&h('button',{cls:'g',onclick:selToCard},ic('add',18),'Card'),h('span',{cls:'sep'}),...sw,h('span',{cls:'sep'}),
     h('button',{cls:'tb',title:'Undo last stroke',onclick:()=>{if(im()){im().strokes.pop();stage(c)}}},ic('undo')),h('button',{cls:'tb',title:'Clear drawing',onclick:()=>{if(im()){im().strokes=[];stage(c)}}},ic('delete_sweep')))}
 let rec=null;
+let IMG=null;
+function parseVideo(u){u=String(u||'').trim();if(!/^https?:\/\//i.test(u))return null;let x;try{x=new URL(u)}catch(e){return null}
+  const host=x.hostname.replace(/^www\./,'').replace(/^m\./,''),p=x.pathname.split('/').filter(Boolean);let id='';
+  const ts=v=>{const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(v||'');return m&&(m[1]||m[2]||m[3])?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+  if(host=='youtu.be')id=p[0];else if(/(^|\.)youtube(-nocookie)?\.com$/.test(host)){if(p[0]=='watch')id=x.searchParams.get('v');else if(['embed','shorts','live','v'].includes(p[0]))id=p[1]}
+  if(id&&/^[\w-]{6,15}$/.test(id)){const q=new URLSearchParams({rel:'0'}),t=ts(x.searchParams.get('t')||x.searchParams.get('start'));if(t)q.set('start',t);return {t:'yt',id,url:u,embed:'https://www.youtube.com/embed/'+id+'?'+q}}
+  if(host=='vimeo.com'||host=='player.vimeo.com'){const v=p.find(z=>/^\d+$/.test(z));if(v)return {t:'vimeo',id:v,url:u,embed:'https://player.vimeo.com/video/'+v}}
+  if(/\.(mp4|webm|ogv|mov|m4v)$/i.test(x.pathname))return {t:'file',url:u,embed:u};return null}
+function vframe(v){return v.t=='file'?h('video',{src:v.embed,controls:'',playsinline:''}):h('iframe',{src:v.embed,title:'Video',allow:'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'',referrerpolicy:'strict-origin-when-cross-origin'})}
+function vthumb(im){const v=im.vid,b=h('div',{cls:'vth'});if(v.t=='yt')b.style.backgroundImage='url(https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg)';else b.append(h('span',{},v.t=='vimeo'?'Vimeo video':'Video'));b.append(ic('play_arrow',28));return b}
+/* the one place where images and videos are added: preview, Apply / Cancel */
+function imageDlg(c,o={}){const d=$('#md');if(d.open)return;d.innerHTML='';d.classList.add('wide');
+  const cu=c.imgs[V.ci],hasCur=!!cu&&!(cu.def&&!(cu.strokes||[]).length),P={blob:null,vid:null,url:'',mode:hasCur?'replace':'add'};
+  const pv=h('div',{cls:'ipv'}),err=h('div',{cls:'mut',style:'font-size:12px;min-height:16px'}),ok=h('button',{cls:'g',disabled:'',onclick:()=>apply()},ic('check',18),'Apply');
+  const clearUrl=()=>{if(P.url){URL.revokeObjectURL(P.url);P.url=''}};
+  const show=()=>{pv.replaceChildren();if(P.blob)pv.append(h('img',{src:P.url}));else if(P.vid)pv.append(vframe(P.vid));else pv.append(h('div',{cls:'mut',style:'text-align:center;padding:30px 10px'},'Press Ctrl+V to paste an image, drop a file here, choose a file or enter a video link'));
+    if(P.blob||P.vid)ok.removeAttribute('disabled');else ok.setAttribute('disabled','')};
+  const setBlob=b=>{if(!b)return;clearUrl();P.blob=b;P.vid=null;P.url=URL.createObjectURL(b);link.value='';err.textContent='';show()};
+  const setLink=t=>{const v=parseVideo(t);if(!v){err.textContent='Unsupported link. Use a YouTube or Vimeo link, or a direct video file (.mp4, .webm).';return false}clearUrl();P.vid=v;P.blob=null;err.textContent='';show();return true};
+  const link=h('input',{placeholder:'Video link: YouTube, Vimeo or a direct .mp4 / .webm',style:'flex:1;min-width:0',oninput:()=>{const t=link.value.trim();if(t&&parseVideo(t))setLink(t)},onchange:()=>{const t=link.value.trim();if(t&&!parseVideo(t))setLink(t)},onkeydown:e=>{if(e.key=='Enter'){e.preventDefault();const t=link.value.trim();if(t&&!P.vid)setLink(t);else if(P.vid||P.blob)apply()}}});
+  const fi=h('input',{type:'file',accept:'image/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)setBlob(f)}});
+  const pasteBtn=h('button',{title:'Paste an image or a video link from the clipboard',onclick:async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>x.startsWith('image/'));if(t){setBlob(await it.getType(t));return}
+    if(it.types.includes('text/plain')){const tx=(await (await it.getType('text/plain')).text()).trim();if(parseVideo(tx)){link.value=tx;setLink(tx);return}}}err.textContent='No image or video link in the clipboard'}catch(e){err.textContent='Could not read the clipboard — press Ctrl+V here instead'}}},ic('content_paste',18),'Paste');
+  const mb=(m,l)=>{const b=h('button',{cls:'chip'+(P.mode==m?' on':''),onclick:()=>{P.mode=m;[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b))}},l);return b};
+  async function apply(){if(!(P.blob||P.vid))return;ok.setAttribute('disabled','');let item;
+    if(P.vid)item={vid:P.vid,strokes:[]};else{try{item={id:await mAdd(await shrink(P.blob)),strokes:[]}}catch(e){err.textContent='Could not read this image';ok.removeAttribute('disabled');return}}
+    if(!S.cards.includes(c)){d.close();return}
+    if(P.mode=='replace'&&c.imgs[V.ci])c.imgs[V.ci]=item;else{c.imgs=c.imgs.filter(im=>!(im.def&&!(im.strokes||[]).length));c.imgs.push(item);V.ci=c.imgs.length-1}
+    d.close();draw()}
+  d.append(h('h3',{},'Image'),hasCur?h('div',{cls:'row',style:'margin:0 0 6px'},mb('replace','Replace current image'),mb('add','Add as new image')):null,
+    h('div',{cls:'row',style:'margin:0 0 6px'},pasteBtn,h('button',{onclick:()=>fi.click()},ic('image',18),'Choose file…'),fi),
+    h('div',{cls:'row',style:'margin:0 0 6px;flex-wrap:nowrap'},ic('link',18),link),pv,err,h('div',{cls:'row'},ok,h('button',{onclick:()=>d.close()},'Cancel')));
+  d.onclose=()=>{IMG=null;clearUrl();d.classList.remove('wide');d.onclose=null};IMG={setBlob,setLink};show();d.showModal();
+  if(o.blob)setBlob(o.blob);else if(o.link){link.value=o.link;setLink(o.link)}}
 function toolbar(c){const b=(t,ti,f,cls='')=>h('button',{cls:'tb '+cls,title:ti,onclick:f},t);
-  const fi=h('input',{type:'file',accept:'image/*',multiple:'',style:'display:none',onchange:async e=>{for(const f of e.target.files)await addImg(c,f)}}),
-  fa=h('input',{type:'file',accept:'audio/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)openAudioEditor({file:f,name:f.name.replace(/\.[^.]+$/,'')})}});
-  const fromClip=async fn=>{try{for(const it of await navigator.clipboard.read())for(const t of it.types)if(t.startsWith('image/')){await fn(c,await it.getType(t));return}toast('No image in the clipboard')}catch(e){toast('Use Ctrl+V to paste')}};
-  return h('div',{id:'tbar'},fi,fa,b(ic('tune'),'Card settings',()=>setDrawer(true)),
-    b(ic('content_paste'),'Paste image (replaces the current one)',()=>fromClip(replaceImg)),b(ic('add_photo'),'Paste as a new image (adds one)',()=>fromClip(addImg)),b(ic('content_copy'),'Copy image to the clipboard (without drawings)',()=>copyImg(c)),
-    b(ic('image'),'Image from file',()=>fi.click()),b(ic('zoom_out'),'Zoom out',()=>zoomBy(1/1.25)),h('button',{cls:'tb',id:'zl',style:'width:auto;font-size:12px;padding:0 4px',title:'Reset zoom',onclick:()=>zoomBy(0,1)},Math.round(V.zoom*100)+'%'),b(ic('zoom_in'),'Zoom in',()=>zoomBy(1.25)),
-        b(ic('delete'),'Remove image',()=>{if(c.imgs[V.ci]){c.imgs.splice(V.ci,1);V.ci=Math.max(0,V.ci-1);draw()}},'d'),
+  const fa=h('input',{type:'file',accept:'audio/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)openAudioEditor({file:f,name:f.name.replace(/\.[^.]+$/,'')})}});
+  return h('div',{id:'tbar'},fa,b(ic('tune'),'Card settings',()=>setDrawer(true)),
+    b(ic('image'),'Add or replace image — paste, file or video link',()=>imageDlg(c)),b(ic('content_copy'),'Copy image to the clipboard (without drawings)',()=>copyImg(c)),
+    b(ic('zoom_out'),'Zoom out',()=>zoomBy(1/1.25)),h('button',{cls:'tb',id:'zl',style:'width:auto;font-size:12px;padding:0 4px',title:'Reset zoom',onclick:()=>zoomBy(0,1)},Math.round(V.zoom*100)+'%'),b(ic('zoom_in'),'Zoom in',()=>zoomBy(1.25)),
+    b(ic('delete'),'Remove image',()=>{if(c.imgs[V.ci]){c.imgs.splice(V.ci,1);V.ci=Math.max(0,V.ci-1);draw()}},'d'),
     b(ic('music_note'),'Audio from file',()=>fa.click()),
     b(ic('mic'),'Audio recorder / editor',()=>openAudioEditor({})),
     b(ic('bar_chart'),'Card statistics',()=>statsModal(c.name||'Untitled',[c])),b(ic('save'),'Save',commit,'g'),b(ic('close'),'Close card',()=>closeCard(),'d'))}
@@ -703,7 +751,11 @@ function draw(){const c=cur(),r=$('#root'),dsc0=($('#dr')||{}).scrollTop||0,keep
   const left=h('div',{id:'left'});left.append(...trainPanel(c).filter(Boolean));
   const dsc=dsc0;r.append(left,h('div',{id:'mainc'},dpanel(),h('div',{id:'stage'}),carousel(c),toolbar(c)),h('div',{id:'sc',cls:V.drawer?'open':'',onclick:()=>setDrawer(false)}),h('div',{id:'dr',cls:V.drawer?'open':''},...editPanel(c)));
   if(V.drawer&&dsc)$('#dr').scrollTop=dsc;stage(c)}
-document.addEventListener('paste',async e=>{const c=cur();if(!c||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;for(const it of e.clipboardData.items)if(it.type.startsWith('image/')){e.preventDefault();await replaceImg(c,it.getAsFile());break}});
+document.addEventListener('paste',e=>{const c=cur();if(!c)return;const cd=e.clipboardData,it=cd&&[...cd.items].find(x=>x.type.startsWith('image/'));
+  if(IMG){if(it){e.preventDefault();IMG.setBlob(it.getAsFile())}return}
+  if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(it){e.preventDefault();imageDlg(c,{blob:it.getAsFile()});return}
+  const tx=cd?cd.getData('text/plain').trim():'';if(tx&&parseVideo(tx)){e.preventDefault();imageDlg(c,{link:tx})}});
 (()=>{const x=()=>h('button',{cls:'xb',title:'Close',type:'button',onclick:e=>e.currentTarget.closest('dialog').close()},ic('close',18));['#md','#ae'].forEach(q=>{const m=$(q);new MutationObserver(()=>{if(!m.querySelector(':scope>.xb'))m.prepend(x())}).observe(m,{childList:true})});$('#dlg form').prepend(h('button',{cls:'xb',value:'cancel',title:'Cancel'},ic('close',18)))})();
 $('#psc').onclick=closePv;
 function fx(expr,n){const t=String(expr).replace(/\[Frequency\]/gi,'n').match(/\d+\.?\d*|[A-Za-z_]+|[()+\-*/^,]/g)||[];let i=0;
@@ -727,38 +779,53 @@ async function idbPut(s,k,v){const d=await idb;if(!d)return;return new Promise(r
 async function pool(a,n,f){let i=0;await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){const x=a[i++];await f(x)}}))}
 const syMeta=()=>JSON.stringify({folders:S.folders,decks:S.decks,presets:S.presets,algos:S.algos,set:S.set});
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+/* --- sync log (v1.17) --- */
+SY.log=[];SY.lt=0;SY.buf=null;SY.act=0;SY.n={ul:0,md:0,dl:0};const SYACT={up:1,dl:1,warn:1,err:1};
+const syTime=t=>{const d=new Date(t);return (d.toDateString()==new Date().toDateString()?'':fd(d).slice(5)+' ')+d.toLocaleTimeString([],{hour12:false})};
+const syLine=e=>h('div',{cls:'ll '+(e.l||'')},h('span',{cls:'mut'},syTime(e.t)+'  '),e.m);
+function syAdd(e){SY.log.push(e);if(SY.log.length>500)SY.log.splice(0,SY.log.length-500);clearTimeout(SY.lt);SY.lt=setTimeout(()=>idbPut('k','synclog',SY.log),1200);const b=$('#syl');if(b){const nb=b.scrollHeight-b.scrollTop-b.clientHeight<40;b.append(syLine(e));if(nb)b.scrollTop=b.scrollHeight}}
+function syLog(m,l){const e={t:Date.now(),m:String(m),l:l||''};if(SY.buf){SY.buf.push(e);if(SYACT[e.l])SY.act=1}else syAdd(e)}
+function syFlush(){const b=SY.buf||[];SY.buf=null;b.forEach(syAdd)}
+function syCap(k,m,l){SY.n[k]=(SY.n[k]||0)+1;if(SY.n[k]<=25)syLog(m,l)}
+function syCapEnd(k,label){const n=SY.n[k]||0;if(n>25)syLog('… and '+(n-25)+' more',k=='dl'?'dl':'up');if(n)syLog(n+' '+label,'ok')}
+function syLogDlg(){const d=$('#md');d.innerHTML='';d.classList.add('wide');
+  const box=h('div',{id:'syl'},...(SY.log.length?SY.log.map(syLine):[h('div',{cls:'mut'},'Nothing logged yet.')])),st=h('div',{id:'sys2',cls:'mut',style:'font-size:12px;margin:0 0 6px'},syText());
+  d.append(h('h3',{},'OneDrive sync log'),st,box,h('div',{cls:'row'},h('button',{cls:'g',onclick:()=>syncRun('manual')},ic('cloud',18),'Sync now'),
+    h('button',{onclick:async()=>{try{await navigator.clipboard.writeText(SY.log.map(e=>syTime(e.t)+'  '+e.m).join('\n'));toast('Log copied')}catch(e){toast('Could not copy the log')}}},ic('content_copy',18),'Copy'),
+    h('button',{onclick:async()=>{SY.log=[];await idbPut('k','synclog',SY.log);box.replaceChildren(h('div',{cls:'mut'},'Log cleared.'))}},'Clear'),h('button',{onclick:()=>d.close()},'Close')));
+  d.onclose=()=>{d.classList.remove('wide');d.onclose=null};if(!d.open)d.showModal();box.scrollTop=box.scrollHeight}
 /* --- sign-in (OAuth code + PKCE, no libraries) --- */
 async function syLogin(){if(!crypto.subtle){toast('Sign-in needs https (open the GitHub Pages address)');return}
   const v=b64u(crypto.getRandomValues(new Uint8Array(32))),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),s=b64u(crypto.getRandomValues(new Uint8Array(12)));
-  await flush();localStorage.setItem('gp_pkce',JSON.stringify({v,s}));
+  await flush();localStorage.setItem('gp_pkce',JSON.stringify({v,s}));syLog('Redirecting to Microsoft sign-in…');await idbPut('k','synclog',SY.log);
   location.href=SY.auth+'authorize?'+new URLSearchParams({client_id:SY.cid,response_type:'code',redirect_uri:SY.redir,scope:SY.scope,code_challenge:ch,code_challenge_method:'S256',state:s,response_mode:'query'})}
 async function tokenReq(p){const r=await fetch(SY.auth+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SY.cid,scope:SY.scope,...p})});const j=await r.json();
   if(!r.ok)throw new Error(j.error_description||j.error||'auth');const o=JSON.parse(localStorage.getItem('gp_auth')||'{}');
-  localStorage.setItem('gp_auth',JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token||o.refresh_token,exp:Date.now()+(j.expires_in-120)*1000}));return j.access_token}
+  localStorage.setItem('gp_auth',JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token||o.refresh_token,exp:Date.now()+(j.expires_in-120)*1000}));syLog(p.grant_type=='refresh_token'?'Access token refreshed':'Signed in to Microsoft','ok');return j.access_token}
 async function syBoot(){const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
   const pk=JSON.parse(localStorage.getItem('gp_pkce')||'null');localStorage.removeItem('gp_pkce');history.replaceState(null,'',SY.redir);
-  if(q.get('error')){toast('Sign-in failed: '+(q.get('error_description')||q.get('error')));return}
+  if(q.get('error')){syLog('Sign-in failed: '+(q.get('error_description')||q.get('error')),'err');toast('Sign-in failed: '+(q.get('error_description')||q.get('error')));return}
   if(!pk||pk.s!==q.get('state'))return;
-  try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SY.redir,code_verifier:pk.v});localStorage.setItem('gp_on','1')}catch(e){toast('Sign-in failed: '+e.message)}}
+  try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SY.redir,code_verifier:pk.v});localStorage.setItem('gp_on','1')}catch(e){syLog('Sign-in failed: '+e.message,'err');toast('Sign-in failed: '+e.message)}}
 async function tok(){const a=JSON.parse(localStorage.getItem('gp_auth')||'null');if(!a)throw new Error('signin');if(a.exp>Date.now())return a.access_token;
-  try{return await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh_token})}catch(e){if(e instanceof TypeError)throw e;throw new Error('signin')}}
+  try{return await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh_token})}catch(e){if(e instanceof TypeError)throw e;syLog('Token refresh failed: '+e.message,'err');throw new Error('signin')}}
 async function gf(p,o={},n=0){const t=await tok(),r=await fetch(p.startsWith('http')?p:SY.G+p,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
-  if((r.status==429||r.status==503)&&n<4){await new Promise(x=>setTimeout(x,(+r.headers.get('Retry-After')||2)*1000));return gf(p,o,n+1)}return r}
+  if((r.status==429||r.status==503)&&n<4){const w=+r.headers.get('Retry-After')||2;syLog('OneDrive asked to slow down (HTTP '+r.status+') — waiting '+w+' s, retry '+(n+1)+'/4','warn');await new Promise(x=>setTimeout(x,w*1000));return gf(p,o,n+1)}return r}
 async function gput(name,b){const p='/me/drive/special/approot:/'+name;
   if(b.size<4e6){const r=await gf(p+':/content',{method:'PUT',headers:{'Content-Type':b.type||'application/octet-stream'},body:b});if(!r.ok)throw new Error('upload '+r.status);return r.json()}
   const s=await gf(p+':/createUploadSession',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"item":{"@microsoft.graph.conflictBehavior":"replace"}}'});if(!s.ok)throw new Error('session '+s.status);
   const {uploadUrl}=await s.json(),C=3276800;let r;for(let o=0;o<b.size;o+=C){const e=Math.min(o+C,b.size);r=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':'bytes '+o+'-'+(e-1)+'/'+b.size},body:b.slice(o,e)});if(!r.ok&&r.status!=202)throw new Error('chunk '+r.status)}return r.json()}
 /* --- state --- */
-async function syInit(){let st=await idbGet('k','sync');st=Object.assign({on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},fx:{},last:0,selfDel:{},rec:0},st||{});
-  ['meta','legacy'].forEach(k=>st.fx[k]=st.fx[k]||{etag:'',h:'',mod:0,dirty:0});st.on=!!(localStorage.getItem('gp_auth')&&localStorage.getItem('gp_on'));SY.st=st;if(st.on)syKick(1500)}
+async function syInit(){const lg=await idbGet('k','synclog');if(Array.isArray(lg))SY.log=lg.concat(SY.log);let st=await idbGet('k','sync');st=Object.assign({on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},fx:{},last:0,selfDel:{},rec:0},st||{});
+  ['meta','legacy'].forEach(k=>st.fx[k]=st.fx[k]||{etag:'',h:'',mod:0,dirty:0});st.on=!!(localStorage.getItem('gp_auth')&&localStorage.getItem('gp_on'));SY.st=st;if(st.on)syKick(1500,'app start')}
 let _syT=0;function syPut(st){clearTimeout(_syT);_syT=setTimeout(()=>idbPut('k','sync',st),300)}
-function syKick(ms){clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncRun(),ms)}
+function syKick(ms,why){clearTimeout(SY.timer);if(why)SY.why=why;SY.timer=setTimeout(()=>{const w=SY.why;SY.why='';syncRun(w)},ms)}
 /* --- called by flush() after local changes are written --- */
 function syHook(ops,dels,mc){const st=SY.st;if(!st||!st.on)return;let ch=0,now=Date.now();
   for(const [id,,js] of ops){const e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0});if(e.h!==hs(js)){e.mod=now;st.dirty[id]=1;ch=1}}
   for(const id of dels){if(st.cards[id]){if(st.cards[id].etag){st.del[id]=1;if(st.cards[id].iid)st.selfDel[st.cards[id].iid]=1}delete st.cards[id];delete st.dirty[id];ch=1}}
   if(mc){const e=st.fx.meta;if(e.etag&&e.h!==hs(syMeta())){e.mod=now;e.dirty=1;ch=1}if(S.legacy){const g=st.fx.legacy;if(g.etag&&g.h!==hs(JSON.stringify(S.legacy))){g.mod=now;g.dirty=1;ch=1}}}
-  if(ch){syPut(st);syKick(15000)}}
+  if(ch){syPut(st);syKick(15000,'local changes')}}
 /* --- media: fetched from OneDrive only when a card needs it --- */
 async function mGet(id){const b=await mGet0(id),st=SY.st;if(b||!id||!st||!st.on||!st.up[id]||SY.fail.has(id)||!navigator.onLine)return b;if(SY.media.has(id))return SY.media.get(id);
   const p=(async()=>{try{const r=await gf('/me/drive/special/approot:/'+mn(id)+':/content');if(!r.ok)throw 0;const x=await r.blob(),t=x.type&&x.type!='application/octet-stream'?x.type:mimeOf(id),bb=x.slice(0,x.size,t);await mPut(id,bb);return bb}catch(e){SY.fail.add(id);return null}finally{SY.media.delete(id)}})();SY.media.set(id,p);return p}
@@ -768,8 +835,8 @@ async function syRec(st){const set=new Map();let u='/me/drive/items/'+st.root+'/
   const miss=[];for(const c of S.cards){const e=st.cards[c.id];if(!e||!e.etag||st.dirty[c.id]||(V.tabs.includes(c.id)&&dirty(c.id)))continue;const i=set.get(nm(c.id));if(i)e.iid=i;else miss.push(c.id)}
   return set.size?miss:[]}
 /* --- pull --- */
-async function syPull(st){let u=st.delta||('/me/drive/items/'+st.root+'/delta'),items=[],nd='';
-  while(u){const r=await gf(u);if(r.status==410){st.delta='';return syPull(st)}if(!r.ok)throw new Error('delta '+r.status);const j=await r.json();items.push(...j.value);u=j['@odata.nextLink']||'';nd=j['@odata.deltaLink']||nd}
+async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed since the last sync':'Pull: first sync — reading the full OneDrive listing');let u=st.delta||('/me/drive/items/'+st.root+'/delta'),items=[],nd='';
+  while(u){const r=await gf(u);if(r.status==410){syLog('OneDrive reset the change token — re-reading the full listing','warn');st.delta='';return syPull(st)}if(!r.ok)throw new Error('delta '+r.status);const j=await r.json();items.push(...j.value);u=j['@odata.nextLink']||'';nd=j['@odata.deltaLink']||nd}
   const byName=new Map(S.cards.map(c=>[nm(c.id),c.id])),dl=[],fx={},gone=[],applied=[],first=!st.delta;let rec=false;
   for(const it of items){if(it.deleted&&!it.name){if(st.selfDel[it.id])delete st.selfDel[it.id];else rec=true;continue}if(it.folder||!it.name)continue;
     if(it.name=='meta.json'||it.name=='legacy.json'){const e=st.fx[it.name=='meta.json'?'meta':'legacy'];if(!it.deleted&&e.etag!==it.eTag)fx[it.name=='meta.json'?'meta':'legacy']=it;continue}
@@ -778,60 +845,64 @@ async function syPull(st){let u=st.delta||('/me/drive/items/'+st.root+'/delta'),
     const e=id&&st.cards[id];if(e&&e.etag===it.eTag){e.iid=it.id;continue}
     if(id&&!e){const js=JSON.stringify(S.cards.find(c=>c.id==id));if(it.size===new Blob([js]).size){st.cards[id]={etag:it.eTag,h:hs(js),mod:0,iid:it.id};continue}}
     dl.push(it)}
-  if(first)st.rec=2;else if(rec||st.rec!==2){gone.push(...await syRec(st));st.rec=2}
+  syLog('Pull: '+items.length+' item(s) reported by OneDrive, '+dl.length+' card file(s) to download'+(fx.meta?', folders/settings changed':'')+(fx.legacy?', history changed':''));if(first)st.rec=2;else if(rec||st.rec!==2){syLog('Checking for cards deleted on OneDrive…');const ms=await syRec(st);if(ms.length)syLog(ms.length+' card(s) no longer exist on OneDrive','warn');gone.push(...ms);st.rec=2}
   let ch=0;
   for(const k of ['meta','legacy']){const it=fx[k];if(!it)continue;const e=st.fx[k],rm=Date.parse(it.lastModifiedDateTime)||0;
-    if(e.dirty&&e.etag&&e.mod>rm){e.etag=it.eTag;continue}
+    if(e.dirty&&e.etag&&e.mod>rm){syLog('Kept local '+(k=='meta'?'folders and settings':'practice history')+' (changed here after the OneDrive copy)','warn');e.etag=it.eTag;continue}
     const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const m=await r.json();
     if(k=='meta'&&S.folders.length>5&&(m.folders||[]).length<S.folders.length/2&&!await ask('The OneDrive copy has far fewer folders ('+(m.folders||[]).length+' vs '+S.folders.length+' here). Replace the folders here with it?')){e.etag=it.eTag;e.dirty=1;e.mod=Date.now();continue}
     if(k=='meta'){S.folders=m.folders||[];S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta())}
     else{S.legacy=m;e.h=hs(JSON.stringify(S.legacy))}
-    e.etag=it.eTag;e.mod=rm;e.dirty=0;ch=1}
+    syLog('↓ '+(k=='meta'?'folders and settings':'practice history')+' updated from OneDrive','dl');e.etag=it.eTag;e.mod=rm;e.dirty=0;ch=1}
   let n=0,perr=null;try{await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
     SY.msg='Downloading '+(++n)+' / '+dl.length;syUi('syncing');
-    if(st.dirty[id]&&e.etag&&e.mod>rm){e.etag=it.eTag;return}
-    if(V.tabs.includes(id)&&dirty(id)){st.dirty[id]=1;e.mod=Date.now();e.etag=it.eTag;return}
-    const i=S.cards.findIndex(x=>x.id==id);if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.iid=it.id;e.mod=rm;delete st.dirty[id];applied.push(id);
-    [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})})}catch(e){perr=e}
-  if(gone.length>20&&gone.length>S.cards.length*.2&&!await ask('OneDrive reports '+gone.length+' deleted cards. Delete them here too?'))gone.length=0;
-  if(gone.length){const g=new Set(gone);S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
+    if(st.dirty[id]&&e.etag&&e.mod>rm){syLog('Kept local “'+(c.name||'Untitled')+'” (changed here after the OneDrive copy)','warn');e.etag=it.eTag;return}
+    if(V.tabs.includes(id)&&dirty(id)){syLog('“'+(c.name||'Untitled')+'” is open with unsaved edits — kept the local version','warn');st.dirty[id]=1;e.mod=Date.now();e.etag=it.eTag;return}
+    const i=S.cards.findIndex(x=>x.id==id);if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.iid=it.id;e.mod=rm;delete st.dirty[id];applied.push(id);syCap('dl','↓ '+(c.name||'Untitled')+(i<0?' (new)':''),'dl');
+    [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})})}catch(e){perr=e;syLog('Download failed: '+(e.message||e),'err')}syCapEnd('dl','card(s) downloaded');
+  if(gone.length>20&&gone.length>S.cards.length*.2&&!await ask('OneDrive reports '+gone.length+' deleted cards. Delete them here too?')){syLog('Deleting '+gone.length+' card(s) here was declined — local cards kept','warn');gone.length=0}
+  if(gone.length){syLog('✕ removing '+gone.length+' card(s) deleted on OneDrive: '+gone.slice(0,8).map(id=>{const c0=S.cards.find(x=>x.id==id);return c0?(c0.name||'Untitled'):id}).join(', ')+(gone.length>8?', …':''),'warn');const g=new Set(gone);S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
   if(applied.length||ch){normalize();applied.forEach(id=>{PEND.add(id);const c=S.cards.find(x=>x.id==id);if(c)st.cards[id].h=hs(JSON.stringify(c))});applySettings();await flush();tabs();draw()}
-  if(perr)throw perr;if(nd)st.delta=nd}
+  if(!items.length&&!n&&!gone.length&&!ch)syLog('Pull: nothing new on OneDrive');if(perr)throw perr;if(nd)st.delta=nd}
 /* --- push --- */
 async function syPush(st){
   for(const c of S.cards){const e=st.cards[c.id];if(!e||(!e.etag&&!st.dirty[c.id])){(st.cards[c.id]=e||{etag:'',h:'',mod:Date.now()});st.dirty[c.id]=1}}
   if(!st.fx.meta.etag&&!st.fx.meta.dirty){st.fx.meta.dirty=1;st.fx.meta.mod=Date.now()}
   if(S.legacy&&!st.fx.legacy.etag&&!st.fx.legacy.dirty){st.fx.legacy.dirty=1;st.fx.legacy.mod=Date.now()}
-  const ids=Object.keys(st.dirty),dl=Object.keys(st.del);let n=0;const tot=ids.length+dl.length;
-  await pool(dl,4,async id=>{const r=await gf('/me/drive/special/approot:/'+nm(id),{method:'DELETE'});if(r.ok||r.status==404)delete st.del[id];else throw new Error('del '+r.status)});
+  const ids=Object.keys(st.dirty),dl=Object.keys(st.del);let n=0;const tot=ids.length+dl.length;syLog('Push: '+ids.length+' card(s) to upload, '+dl.length+' to delete'+(st.fx.meta.dirty?', folders/settings':'')+(st.fx.legacy.dirty?', history':''));
+  await pool(dl,4,async id=>{const r=await gf('/me/drive/special/approot:/'+nm(id),{method:'DELETE'});if(r.ok||r.status==404){delete st.del[id];syCap('ul','✕ deleted on OneDrive: '+id+(r.status==404?' (already gone)':''),'up')}else throw new Error('del '+r.status)});
   await pool(ids,4,async id=>{const e0=st.cards[id],m0=e0&&e0.mod,rec=await idbGet('c',id);if(!rec){delete st.dirty[id];return}
-    for(const m of [...(rec.imgs||[]),...(rec.auds||[])]){if(m.id&&!st.up[m.id]){const b=await mGet0(m.id);if(b){await gput(mn(m.id),b);st.up[m.id]=1}}}
+    for(const m of [...(rec.imgs||[]),...(rec.auds||[])]){if(m.id&&!st.up[m.id]){const b=await mGet0(m.id);if(b){syCap('md','↑ media file '+(b.size<1048576?Math.round(b.size/1024)+' KB':(b.size/1048576).toFixed(1)+' MB')+(b.type?' ('+b.type+')':''),'up');await gput(mn(m.id),b);st.up[m.id]=1}}}
     const js=JSON.stringify(rec),it=await gput(nm(id),new Blob([js],{type:'application/json'})),e=st.cards[id];
-    if(e){e.etag=it.eTag;e.iid=it.id;e.h=hs(js);if(e.mod===m0)delete st.dirty[id]}
+    syCap('ul','↑ '+(rec.name||'Untitled'),'up');if(e){e.etag=it.eTag;e.iid=it.id;e.h=hs(js);if(e.mod===m0)delete st.dirty[id]}
     SY.msg='Uploading '+(++n+dl.length)+' / '+tot;syUi('syncing');if(n%50==0)syPut(st)});
-  for(const k of ['meta','legacy']){const e=st.fx[k];if(!e.dirty)continue;const js=k=='meta'?syMeta():JSON.stringify(S.legacy||null),it=await gput(k+'.json',new Blob([js],{type:'application/json'}));e.etag=it.eTag;e.h=hs(js);e.dirty=0}}
-async function syncRun(){const st=SY.st;if(!st||!st.on)return;if(SY.busy)return SY.busy;if(!navigator.onLine){syUi('offline');return}
-  SY.busy=(async()=>{try{syUi('syncing');SY.msg='Syncing…';
-    if(!st.root){const r=await gf('/me/drive/special/approot?select=id');if(!r.ok)throw new Error('root '+r.status);st.root=(await r.json()).id}
-    await syPull(st);await syPush(st);st.last=Date.now();await idbPut('k','sync',st);SY.fail.clear();syUi('ok')}
-  catch(e){console.error(e);await idbPut('k','sync',st);syUi(e.message=='signin'?'signin':e instanceof TypeError?'offline':'error',e)}
-  finally{SY.busy=null}})();return SY.busy}
+  syCapEnd('md','media file(s) uploaded');syCapEnd('ul','card(s) uploaded or deleted');for(const k of ['meta','legacy']){const e=st.fx[k];if(!e.dirty)continue;const js=k=='meta'?syMeta():JSON.stringify(S.legacy||null),it=await gput(k+'.json',new Blob([js],{type:'application/json'}));e.etag=it.eTag;e.h=hs(js);e.dirty=0;syLog('↑ '+(k=='meta'?'folders and settings':'practice history')+' uploaded','up')}}
+async function syncRun(why){const st=SY.st;if(!st||!st.on)return;if(SY.busy){if(why=='manual')syLog('A sync is already running — please wait');return SY.busy}if(!navigator.onLine){syLog('Offline — sync postponed','warn');syUi('offline');return}
+  SY.busy=(async()=>{const t0=Date.now(),man=why=='manual';SY.n={ul:0,md:0,dl:0};SY.buf=[];SY.act=0;
+    try{syUi('syncing');SY.msg='Syncing…';syLog('── Sync started'+(why?' ('+why+')':'')+' ──');
+      {const pc=Object.keys(st.dirty).length,pd=Object.keys(st.del).length;if(pc||pd)syLog('Waiting to upload: '+pc+' changed card(s), '+pd+' deletion(s)')}
+      if(!st.root){syLog('Looking up the OneDrive app folder…');const r=await gf('/me/drive/special/approot?select=id');if(!r.ok)throw new Error('root '+r.status);st.root=(await r.json()).id}
+      await syPull(st);await syPush(st);st.last=Date.now();await idbPut('k','sync',st);SY.fail.clear();const sec=((Date.now()-t0)/1000).toFixed(1);
+      if(SY.act||man){syFlush();syLog('Sync finished in '+sec+' s','ok')}else{SY.buf=null;syLog('Sync ('+(why||'auto')+'): up to date, nothing to transfer ('+sec+' s)')}
+      syUi('ok');if(man)toast('Sync finished')}
+    catch(e){console.error(e);await idbPut('k','sync',st);syFlush();syLog('Sync failed: '+(e.message=='signin'?'sign-in required':e instanceof TypeError?'no connection ('+e.message+')':e.message),'err');syUi(e.message=='signin'?'signin':e instanceof TypeError?'offline':'error',e)}
+    finally{SY.busy=null;SY.buf=null}})();return SY.busy}
 /* --- UI --- */
 function syText(){const st=SY.st;if(!st||!st.on)return 'Not signed in. Your data stays only in this browser.';const t=st.last?new Date(st.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
   return {ok:'Synced'+(t?' at '+t:''),syncing:SY.msg||'Syncing…',offline:'Offline — changes will upload when the connection is back',signin:'Please sign in again',error:'Sync error: '+(SY.err||'unknown')+' (will retry)',off:'Ready'}[SY.state]||''}
 function syUi(s,e){if(s)SY.state=s;if(e)SY.err=e.message;const b=$('#sy'),st=SY.st,on=st&&st.on;
   if(b){b.style.display=on?'':'none';const bad=SY.state=='signin'||SY.state=='error'||SY.state=='offline';b.style.color=bad?'var(--err)':SY.state=='ok'?'var(--pri)':'';b.style.animation=SY.state=='syncing'?'syp 1s infinite':'';b.title='OneDrive sync — '+syText();
     const p=b.querySelector('path');if(p)p.setAttribute('d',bad?IC.cloud_off:IC.cloud)}
-  const t=$('#sys');if(t)t.textContent=syText()}
-function syClick(){if(SY.state=='signin')syLogin();else syncRun()}
-async function syOut(){if(!await ask('Sign out of OneDrive? Data stays on this device and in OneDrive.'))return;localStorage.removeItem('gp_auth');localStorage.removeItem('gp_on');
+  const t=$('#sys');if(t)t.textContent=syText();const t2=$('#sys2');if(t2)t2.textContent=syText()}
+function syClick(){if(SY.state=='signin')syLogin();else syncRun('manual')}
+async function syOut(){if(!await ask('Sign out of OneDrive? Data stays on this device and in OneDrive.'))return;localStorage.removeItem('gp_auth');localStorage.removeItem('gp_on');syLog('Signed out of OneDrive');
   SY.st={on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},selfDel:{},rec:0,fx:{meta:{etag:'',h:'',mod:0,dirty:0},legacy:{etag:'',h:'',mod:0,dirty:0}},last:0};await idbPut('k','sync',SY.st);SY.state='off';syUi();settings()}
 function syCtl(){const on=SY.st&&SY.st.on;return h('div',{style:'display:flex;flex-direction:column;gap:6px'},
-  on?h('div',{cls:'row',style:'margin:0'},h('button',{onclick:()=>syncRun()},ic('cloud',18),'Sync now'),h('button',{onclick:syOut},'Sign out')):h('button',{onclick:syLogin},ic('cloud',18),'Sign in with Microsoft'),
-  h('div',{id:'sys',cls:'mut',style:'font-size:12px'},syText()))}
-document.addEventListener('visibilitychange',()=>{if(SY.st&&SY.st.on){if(document.hidden)setTimeout(syncRun,800);else syKick(500)}});
-addEventListener('online',()=>{SY.fail.clear();syKick(1000)});
-setInterval(()=>{if(!document.hidden&&SY.st&&SY.st.on&&!SY.busy)syncRun()},300000);
+  on?h('div',{cls:'row',style:'margin:0'},h('button',{onclick:()=>syncRun('manual')},ic('cloud',18),'Sync now'),h('button',{onclick:syOut},'Sign out')):h('button',{onclick:syLogin},ic('cloud',18),'Sign in with Microsoft'),
+  h('div',{id:'sys',cls:'mut',style:'font-size:12px'},syText()),h('button',{onclick:syLogDlg},ic('list',18),'Show sync log'))}
+document.addEventListener('visibilitychange',()=>{if(SY.st&&SY.st.on){if(document.hidden)setTimeout(()=>syncRun('app hidden'),800);else syKick(500,'app opened')}});
+addEventListener('online',()=>{SY.fail.clear();syKick(1000,'back online')});
+setInterval(()=>{if(!document.hidden&&SY.st&&SY.st.on&&!SY.busy)syncRun('periodic')},300000);
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 load().then(async()=>{if(perCard)lastCards=new Map(S.cards.map(c=>[c.id,JSON.stringify(c)]));normalize();await migrateMedia();await syBoot();await syInit();scanAll=true;await flush();tabs();draw()});
