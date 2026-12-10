@@ -100,7 +100,7 @@ IC.download='M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z';IC.drag_indicator='M11 1
 IC.info='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z';IC.add_photo='M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z';IC.archive='M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z';
 IC.link='M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z';IC.select_all='M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z';
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.16.1',BUILD='2026-12-10';
+const VERSION='1.16.2',BUILD='2026-12-10';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -757,7 +757,7 @@ function syKick(ms){clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncRun(),ms)
 function syHook(ops,dels,mc){const st=SY.st;if(!st||!st.on)return;let ch=0,now=Date.now();
   for(const [id,,js] of ops){const e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0});if(e.h!==hs(js)){e.mod=now;st.dirty[id]=1;ch=1}}
   for(const id of dels){if(st.cards[id]){if(st.cards[id].etag)st.del[id]=1;delete st.cards[id];delete st.dirty[id];ch=1}}
-  if(mc){const e=st.fx.meta;if(e.h!==hs(syMeta())){e.mod=now;e.dirty=1;ch=1}if(S.legacy){const g=st.fx.legacy;if(g.h!==hs(JSON.stringify(S.legacy))){g.mod=now;g.dirty=1;ch=1}}}
+  if(mc){const e=st.fx.meta;if(e.etag&&e.h!==hs(syMeta())){e.mod=now;e.dirty=1;ch=1}if(S.legacy){const g=st.fx.legacy;if(g.etag&&g.h!==hs(JSON.stringify(S.legacy))){g.mod=now;g.dirty=1;ch=1}}}
   if(ch){syPut(st);syKick(15000)}}
 /* --- media: fetched from OneDrive only when a card needs it --- */
 async function mGet(id){const b=await mGet0(id),st=SY.st;if(b||!id||!st||!st.on||!st.up[id]||SY.fail.has(id)||!navigator.onLine)return b;if(SY.media.has(id))return SY.media.get(id);
@@ -775,20 +775,22 @@ async function syPull(st){let u=st.delta||('/me/drive/items/'+st.root+'/delta'),
     dl.push(it)}
   let ch=0;
   for(const k of ['meta','legacy']){const it=fx[k];if(!it)continue;const e=st.fx[k],rm=Date.parse(it.lastModifiedDateTime)||0;
-    if(e.dirty&&e.mod>rm){e.etag=it.eTag;continue}
+    if(e.dirty&&e.etag&&e.mod>rm){e.etag=it.eTag;continue}
     const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const m=await r.json();
+    if(k=='meta'&&S.folders.length>5&&(m.folders||[]).length<S.folders.length/2&&!await ask('The OneDrive copy has far fewer folders ('+(m.folders||[]).length+' vs '+S.folders.length+' here). Replace the folders here with it?')){e.etag=it.eTag;e.dirty=1;e.mod=Date.now();continue}
     if(k=='meta'){S.folders=m.folders||[];S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta())}
     else{S.legacy=m;e.h=hs(JSON.stringify(S.legacy))}
     e.etag=it.eTag;e.mod=rm;e.dirty=0;ch=1}
-  let n=0;await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
+  let n=0,perr=null;try{await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
     SY.msg='Downloading '+(++n)+' / '+dl.length;syUi('syncing');
-    if(st.dirty[id]&&e.mod>rm){e.etag=it.eTag;return}
+    if(st.dirty[id]&&e.etag&&e.mod>rm){e.etag=it.eTag;return}
     if(V.tabs.includes(id)&&dirty(id)){st.dirty[id]=1;e.mod=Date.now();e.etag=it.eTag;return}
     const i=S.cards.findIndex(x=>x.id==id);if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.mod=rm;delete st.dirty[id];applied.push(id);
-    [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})});
+    [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})})}catch(e){perr=e}
+  if(gone.length>20&&gone.length>S.cards.length*.2&&!await ask('OneDrive reports '+gone.length+' deleted cards. Delete them here too?'))gone.length=0;
   if(gone.length){const g=new Set(gone);S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
   if(applied.length||ch){normalize();applied.forEach(id=>{PEND.add(id);const c=S.cards.find(x=>x.id==id);if(c)st.cards[id].h=hs(JSON.stringify(c))});applySettings();await flush();tabs();draw()}
-  if(nd)st.delta=nd}
+  if(perr)throw perr;if(nd)st.delta=nd}
 /* --- push --- */
 async function syPush(st){
   for(const c of S.cards){const e=st.cards[c.id];if(!e||(!e.etag&&!st.dirty[c.id])){(st.cards[c.id]=e||{etag:'',h:'',mod:Date.now()});st.dirty[c.id]=1}}
