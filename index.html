@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guitar practice</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f1114"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>@keyframes syp{50%{opacity:.35}}</style>
 <style>
 :root{--arch:#d9a441;--arch-t:rgba(217,164,65,.18);--info:#4aa3ff;--info-t:rgba(74,163,255,.18);--bg:#0f1114;--s1:#171a1e;--s2:#1f2328;--s3:#2a2f35;--fg:#e6e8eb;--mut:#8b929a;--pri:#8ee59b;--tone:rgba(142,229,155,.16);--err:#ff8a80;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{height:100%}html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -98,7 +100,7 @@ IC.download='M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z';IC.drag_indicator='M11 1
 IC.info='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z';IC.add_photo='M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z';IC.archive='M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z';
 IC.link='M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z';IC.select_all='M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z';
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.15.2',BUILD='2026-12-09';
+const VERSION='1.16.0',BUILD='2026-12-10';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -124,7 +126,7 @@ async function load(){const d=await idb;if(!d)return;
   S.cards=S.cards.map(c=>c.name!==undefined?c:{id:c.id,name:c.title,folder:c.folder,tempo:c.parts[0]?c.parts[0].bpm:120,roots:c.root&&c.root!='—'?[c.root]:[],scales:c.scale?[c.scale]:[],modes:c.mode?[c.mode]:[],degrees:[],strings:[],strokes:[],state:'Active',algo:S.algo=='const'?'const':'fib',freq:S.algo=='const'?S.days:(c.step||0)+2,score:0,comment:'',message:'',imgs:c.imgs,auds:c.auds.map((a,i)=>({name:'audio '+(i+1),src:a})),parts:c.parts.map(p=>({name:'',min:p.min,met:p.met,loop:false,el:0})),due:c.due,count:0,last:null,created:Date.now(),time:0,total:0})}
 const MEM=new Map(),URLS=new Map();
 async function mPut(id,blob,strict){const d=await idb;if(!d){MEM.set(id,blob);return}return new Promise((res,rej)=>{const fail=e=>{if(strict)rej(e||new Error('Browser storage error (it may be full)'));else{MEM.set(id,blob);res()}};try{const t=d.transaction('m','readwrite');t.objectStore('m').put(blob,id);t.oncomplete=()=>res();t.onerror=t.onabort=()=>fail(t.error)}catch(e){fail(e)}})}
-async function mGet(id){if(MEM.has(id))return MEM.get(id);const d=await idb;if(!d)return null;return new Promise(r=>{try{const q=d.transaction('m').objectStore('m').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function mGet0(id){if(MEM.has(id))return MEM.get(id);const d=await idb;if(!d)return null;return new Promise(r=>{try{const q=d.transaction('m').objectStore('m').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
 async function mUrl(id){if(!id)return '';if(URLS.has(id))return URLS.get(id);const b=await mGet(id);if(!b)return '';const u=URL.createObjectURL(b);URLS.set(id,u);return u}
 async function mAdd(blob){const id=uid()+uid()+uid();await mPut(id,blob);return id}
 function d2b(u){const i=u.indexOf(','),m=/data:([^;,]*)/.exec(u.slice(0,i)),bin=atob(u.slice(i+1)),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:m?m[1]:''})}
@@ -138,7 +140,7 @@ async function flush(){clearTimeout(saveT);if(flushing)await flushing;flushing=(
   const dels=[...lastCards.keys()].filter(id=>!seen.has(id));
   if(!ops.length&&!dels.length&&meta===lastMeta&&perCard)return;
   const ok=await new Promise(res=>{try{const t=d.transaction(['k','c'],'readwrite'),kc=t.objectStore('c');if(meta!==lastMeta||!perCard)t.objectStore('k').put(JSON.parse(meta),'meta');ops.forEach(([id,rec])=>kc.put(rec,id));dels.forEach(id=>kc.delete(id));if(!perCard)t.objectStore('k').delete('s');t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>res(false)}catch(e){res(false)}});
-  if(ok){ops.forEach(([id,,js])=>lastCards.set(id,js));dels.forEach(id=>lastCards.delete(id));lastMeta=meta;perCard=true}else toast('Could not save — browser storage may be full')})();return flushing}
+  if(ok){const mc=meta!==lastMeta;ops.forEach(([id,,js])=>lastCards.set(id,js));dels.forEach(id=>lastCards.delete(id));lastMeta=meta;perCard=true;try{syHook(ops,dels,mc)}catch(e){console.error(e)}}else toast('Could not save — browser storage may be full')})();return flushing}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',()=>{flush()});
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2500)}
 function ask(msg,val){return new Promise(r=>{const d=$('#dlg'),i=$('#di');$('#dm').textContent=msg;i.style.display=val==null?'none':'';i.value=val||'';d.onclose=()=>r(d.returnValue=='ok'?(val==null?true:i.value.trim()):null);d.showModal()})}
@@ -258,7 +260,7 @@ function commit(){const c=cur();V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);toa
 async function closeCard(id=V.cur){if(dirty(id)&&!await ask('Discard unsaved changes?'))return;
   if(V.newIds.has(id))S.cards=S.cards.filter(c=>c.id!=id);else if(dirty(id))revert(id);closeTab(id)}
 function tabs(){const t=$('#top');t.innerHTML='';t.append(h('button',{cls:'chip'+(V.cur?'':' on'),onclick:lib},ic('menu',18),'Library'));V.tabs.forEach(id=>{const c=S.cards.find(x=>x.id==id);if(c)t.append(h('button',{cls:'chip'+(id==V.cur?' on':''),onclick:()=>showTab(id)},c.name||'Untitled',h('span',{cls:'tx',title:'Close card',onclick:e=>{e.stopPropagation();closeCard(id)}},ic('close',14))))});
-  t.append(h('span',{style:'flex:1'}),h('button',{cls:'ib',title:'History — cards practiced today',onclick:()=>{hDay=0;historyModal()}},ic('history',20)),h('button',{cls:'ib',title:'Statistics',onclick:statsDeck},ic('bar_chart',20)),h('button',{cls:'ib',id:'pz',title:'Pause all timers',style:'display:none',onclick:pauseAll},ic('pause',18)),h('button',{cls:'ib',title:'Settings',onclick:settings},ic('settings',20)));pzUpd()}
+  t.append(h('span',{style:'flex:1'}),h('button',{cls:'ib',title:'History — cards practiced today',onclick:()=>{hDay=0;historyModal()}},ic('history',20)),h('button',{cls:'ib',title:'Statistics',onclick:statsDeck},ic('bar_chart',20)),h('button',{cls:'ib',id:'pz',title:'Pause all timers',style:'display:none',onclick:pauseAll},ic('pause',18)),h('button',{cls:'ib',id:'sy',title:'OneDrive sync',style:'display:none',onclick:syClick},ic('cloud',20)),h('button',{cls:'ib',title:'Settings',onclick:settings},ic('settings',20)));pzUpd();syUi()}
 function closeTab(id=V.cur){const was=id==V.cur;if(was)stopRun();else if(RS[id])RS[id].run=false;delete RS[id];delete V.snap[id];delete V.mode[id];V.newIds.delete(id);V.tabs=V.tabs.filter(x=>x!=id);
   if(was){V.cur=V.tabs.at(-1)||null;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false}save(id);if(was)enter();tabs();draw()}
 function defImgBlob(){const c=document.createElement('canvas');c.width=1000;c.height=520;const x=c.getContext('2d');x.fillStyle='#1c2024';x.fillRect(0,0,1000,520);
@@ -499,6 +501,7 @@ function settings(){const d=$('#md');d.innerHTML='';const st=S.set,impIn=h('inpu
     fld('Saved audio format',h('select',{onchange:e=>{st.audio=e.target.value;save()}},[['mp3:96','MP3 96 kbps'],['mp3:128','MP3 128 kbps'],['mp3:160','MP3 160 kbps'],['mp3:192','MP3 192 kbps'],['mp3:256','MP3 256 kbps'],['mp3:320','MP3 320 kbps'],['wav','WAV (lossless, large)']].map(([v,l])=>h('option',{value:v,selected:v==st.audio},l)))),
     fld('Metronome sound',h('div',{cls:'row',style:'margin:0'},h('select',{style:'flex:1',onchange:e=>{st.sound=e.target.value;save();testSound()}},[['click','Classic click'],['wood','Wood block'],['beep','Beep'],['hat','Hi-hat']].map(([v,l])=>h('option',{value:v,selected:v==st.sound},l))),h('button',{onclick:testSound},ic('play_arrow',18),'Test'))),
     fld('Repeat algorithms',h('button',{onclick:algosDlg},'Edit algorithms…')),
+    fld('OneDrive sync',syCtl()),
     fld('Backup / transfer',h('div',{cls:'row',style:'margin:0'},h('button',{onclick:exportAll},ic('download',18),'Export data'),h('button',{onclick:()=>impIn.click()},'Import…'),impIn)),
     fld('Clear database',h('button',{onclick:wipeDlg},ic('delete',18),'Delete all data…')),
     h('div',{cls:'mut',style:'font-size:12px;margin:2px 0 0'},'Guitar practice · version '+VERSION+' · build '+BUILD),
@@ -712,5 +715,116 @@ function normalize(){S.cards.forEach(c=>c.parts.forEach(p=>{if(!p.bpm)p.bpm=c.te
   S.cards.forEach(c=>{c.rootsC=c.rootsC||[];c.scalesC=c.scalesC||[];c.modesC=c.modesC||{};c.rootSel=c.rootSel||(c.roots&&c.roots[0])||'';c.scaleSel=c.scaleSel||(c.scales&&c.scales[0])||'';c.modeSel=c.modeSel||(c.modes&&c.modes[0])||''});
   S.folders.forEach(f=>{if(!f.deck)f.deck=S.decks[0].id;f.state=f.state=='Inactive'?'Archived':(f.state||'Active')});S.cards.forEach(c=>{if(!c.deck)c.deck=(S.folders.find(f=>f.id==c.folder)||{}).deck||S.decks[0].id});S.cards.forEach(c=>{c.name=c.name||'';c.tags=c.tags||[];c.imgs=c.imgs||[];c.auds=c.auds||[];c.parts=c.parts||[];c.hist=c.hist||{};c.state=(c.state=='Inactive'?'Archived':c.state)||'Active';c.algo=({fib:'fibonacci',const:'constant'})[c.algo]||c.algo||'fibonacci';c.freq=c.freq==null?2:c.freq;c.due=c.due||today();c.created=c.created||Date.now();c.count=c.count||0;c.time=c.time||0;c.total=c.total||0;c.tempo=c.tempo||120;c.sub=c.sub||1;c.comment=c.comment||'';c.message=c.message||'';
     c.parts.forEach(p=>{p.name=p.name||'';p.min=p.min||1;p.met=p.met!==false;p.loop=!!p.loop;p.el=0;p.bpm=p.bpm||c.tempo});c.imgs.forEach(im=>im.strokes=im.strokes||[])})}
-load().then(async()=>{if(perCard)lastCards=new Map(S.cards.map(c=>[c.id,JSON.stringify(c)]));normalize();await migrateMedia();scanAll=true;await flush();tabs();draw()});
+/* ===== OneDrive sync (v1.16) ===== */
+IC.cloud='M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z';
+IC.cloud_off='M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z';
+const SY={cid:'79c42ad7-ab51-4260-8c2e-f1c03cf1b570',auth:'https://login.microsoftonline.com/common/oauth2/v2.0/',scope:'Files.ReadWrite.AppFolder offline_access User.Read',G:'https://graph.microsoft.com/v1.0',
+  redir:location.origin+location.pathname.replace(/index\.html$/,''),st:null,busy:null,timer:0,state:'off',msg:'',media:new Map(),fail:new Set()};
+const nm=id=>'c_'+String(id).replace(/[^\w.-]/g,'_')+'.json',mn=id=>'m_'+String(id).replace(/[^\w.-]/g,'_');
+function hs(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
+async function idbGet(s,k){const d=await idb;if(!d)return;return new Promise(r=>{try{const q=d.transaction(s).objectStore(s).get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}})}
+async function idbPut(s,k,v){const d=await idb;if(!d)return;return new Promise(r=>{try{const t=d.transaction(s,'readwrite');t.objectStore(s).put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}
+async function pool(a,n,f){let i=0;await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){const x=a[i++];await f(x)}}))}
+const syMeta=()=>JSON.stringify({folders:S.folders,decks:S.decks,presets:S.presets,algos:S.algos,set:S.set});
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+/* --- sign-in (OAuth code + PKCE, no libraries) --- */
+async function syLogin(){if(!crypto.subtle){toast('Sign-in needs https (open the GitHub Pages address)');return}
+  const v=b64u(crypto.getRandomValues(new Uint8Array(32))),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),s=b64u(crypto.getRandomValues(new Uint8Array(12)));
+  await flush();localStorage.setItem('gp_pkce',JSON.stringify({v,s}));
+  location.href=SY.auth+'authorize?'+new URLSearchParams({client_id:SY.cid,response_type:'code',redirect_uri:SY.redir,scope:SY.scope,code_challenge:ch,code_challenge_method:'S256',state:s,response_mode:'query'})}
+async function tokenReq(p){const r=await fetch(SY.auth+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SY.cid,scope:SY.scope,...p})});const j=await r.json();
+  if(!r.ok)throw new Error(j.error_description||j.error||'auth');const o=JSON.parse(localStorage.getItem('gp_auth')||'{}');
+  localStorage.setItem('gp_auth',JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token||o.refresh_token,exp:Date.now()+(j.expires_in-120)*1000}));return j.access_token}
+async function syBoot(){const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
+  const pk=JSON.parse(localStorage.getItem('gp_pkce')||'null');localStorage.removeItem('gp_pkce');history.replaceState(null,'',SY.redir);
+  if(q.get('error')){toast('Sign-in failed: '+(q.get('error_description')||q.get('error')));return}
+  if(!pk||pk.s!==q.get('state'))return;
+  try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SY.redir,code_verifier:pk.v});localStorage.setItem('gp_on','1')}catch(e){toast('Sign-in failed: '+e.message)}}
+async function tok(){const a=JSON.parse(localStorage.getItem('gp_auth')||'null');if(!a)throw new Error('signin');if(a.exp>Date.now())return a.access_token;
+  try{return await tokenReq({grant_type:'refresh_token',refresh_token:a.refresh_token})}catch(e){if(e instanceof TypeError)throw e;throw new Error('signin')}}
+async function gf(p,o={},n=0){const t=await tok(),r=await fetch(p.startsWith('http')?p:SY.G+p,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
+  if((r.status==429||r.status==503)&&n<4){await new Promise(x=>setTimeout(x,(+r.headers.get('Retry-After')||2)*1000));return gf(p,o,n+1)}return r}
+async function gput(name,b){const p='/me/drive/special/approot:/'+name;
+  if(b.size<4e6){const r=await gf(p+':/content',{method:'PUT',headers:{'Content-Type':b.type||'application/octet-stream'},body:b});if(!r.ok)throw new Error('upload '+r.status);return r.json()}
+  const s=await gf(p+':/createUploadSession',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"item":{"@microsoft.graph.conflictBehavior":"replace"}}'});if(!s.ok)throw new Error('session '+s.status);
+  const {uploadUrl}=await s.json(),C=3276800;let r;for(let o=0;o<b.size;o+=C){const e=Math.min(o+C,b.size);r=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':'bytes '+o+'-'+(e-1)+'/'+b.size},body:b.slice(o,e)});if(!r.ok&&r.status!=202)throw new Error('chunk '+r.status)}return r.json()}
+/* --- state --- */
+async function syInit(){let st=await idbGet('k','sync');st=Object.assign({on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},fx:{},last:0},st||{});
+  ['meta','legacy'].forEach(k=>st.fx[k]=st.fx[k]||{etag:'',h:'',mod:0,dirty:0});st.on=!!(localStorage.getItem('gp_auth')&&localStorage.getItem('gp_on'));SY.st=st;if(st.on)syKick(1500)}
+let _syT=0;function syPut(st){clearTimeout(_syT);_syT=setTimeout(()=>idbPut('k','sync',st),300)}
+function syKick(ms){clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncRun(),ms)}
+/* --- called by flush() after local changes are written --- */
+function syHook(ops,dels,mc){const st=SY.st;if(!st||!st.on)return;let ch=0,now=Date.now();
+  for(const [id,,js] of ops){const e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0});if(e.h!==hs(js)){e.mod=now;st.dirty[id]=1;ch=1}}
+  for(const id of dels){if(st.cards[id]){if(st.cards[id].etag)st.del[id]=1;delete st.cards[id];delete st.dirty[id];ch=1}}
+  if(mc){const e=st.fx.meta;if(e.h!==hs(syMeta())){e.mod=now;e.dirty=1;ch=1}if(S.legacy){const g=st.fx.legacy;if(g.h!==hs(JSON.stringify(S.legacy))){g.mod=now;g.dirty=1;ch=1}}}
+  if(ch){syPut(st);syKick(15000)}}
+/* --- media: fetched from OneDrive only when a card needs it --- */
+async function mGet(id){const b=await mGet0(id),st=SY.st;if(b||!id||!st||!st.on||!st.up[id]||SY.fail.has(id)||!navigator.onLine)return b;if(SY.media.has(id))return SY.media.get(id);
+  const p=(async()=>{try{const r=await gf('/me/drive/special/approot:/'+mn(id)+':/content');if(!r.ok)throw 0;const x=await r.blob(),t=x.type&&x.type!='application/octet-stream'?x.type:mimeOf(id),bb=x.slice(0,x.size,t);await mPut(id,bb);return bb}catch(e){SY.fail.add(id);return null}finally{SY.media.delete(id)}})();SY.media.set(id,p);return p}
+/* --- pull --- */
+async function syPull(st){let u=st.delta||('/me/drive/items/'+st.root+'/delta'),items=[],nd='';
+  while(u){const r=await gf(u);if(r.status==410){st.delta='';return syPull(st)}if(!r.ok)throw new Error('delta '+r.status);const j=await r.json();items.push(...j.value);u=j['@odata.nextLink']||'';nd=j['@odata.deltaLink']||nd}
+  const byName=new Map(S.cards.map(c=>[nm(c.id),c.id])),dl=[],fx={},gone=[],applied=[];
+  for(const it of items){if(it.folder||!it.name)continue;
+    if(it.name=='meta.json'||it.name=='legacy.json'){const e=st.fx[it.name=='meta.json'?'meta':'legacy'];if(!it.deleted&&e.etag!==it.eTag)fx[it.name=='meta.json'?'meta':'legacy']=it;continue}
+    if(!/^c_.*\.json$/.test(it.name))continue;const id=byName.get(it.name);
+    if(it.deleted){if(id&&st.cards[id]&&!st.dirty[id])gone.push(id);continue}
+    const e=id&&st.cards[id];if(e&&e.etag===it.eTag)continue;
+    if(id&&!e){const js=JSON.stringify(S.cards.find(c=>c.id==id));if(it.size===new Blob([js]).size){st.cards[id]={etag:it.eTag,h:hs(js),mod:0};continue}}
+    dl.push(it)}
+  let ch=0;
+  for(const k of ['meta','legacy']){const it=fx[k];if(!it)continue;const e=st.fx[k],rm=Date.parse(it.lastModifiedDateTime)||0;
+    if(e.dirty&&e.mod>rm){e.etag=it.eTag;continue}
+    const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const m=await r.json();
+    if(k=='meta'){S.folders=m.folders||[];S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta())}
+    else{S.legacy=m;e.h=hs(JSON.stringify(S.legacy))}
+    e.etag=it.eTag;e.mod=rm;e.dirty=0;ch=1}
+  let n=0;await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
+    SY.msg='Downloading '+(++n)+' / '+dl.length;syUi('syncing');
+    if(st.dirty[id]&&e.mod>rm){e.etag=it.eTag;return}
+    if(V.tabs.includes(id)&&dirty(id)){st.dirty[id]=1;e.mod=Date.now();e.etag=it.eTag;return}
+    const i=S.cards.findIndex(x=>x.id==id);if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.mod=rm;delete st.dirty[id];applied.push(id);
+    [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})});
+  if(gone.length){const g=new Set(gone);S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
+  if(applied.length||ch){normalize();applied.forEach(id=>{PEND.add(id);const c=S.cards.find(x=>x.id==id);if(c)st.cards[id].h=hs(JSON.stringify(c))});applySettings();await flush();tabs();draw()}
+  if(nd)st.delta=nd}
+/* --- push --- */
+async function syPush(st){
+  for(const c of S.cards){const e=st.cards[c.id];if(!e||(!e.etag&&!st.dirty[c.id])){(st.cards[c.id]=e||{etag:'',h:'',mod:Date.now()});st.dirty[c.id]=1}}
+  if(!st.fx.meta.etag&&!st.fx.meta.dirty){st.fx.meta.dirty=1;st.fx.meta.mod=Date.now()}
+  if(S.legacy&&!st.fx.legacy.etag&&!st.fx.legacy.dirty){st.fx.legacy.dirty=1;st.fx.legacy.mod=Date.now()}
+  const ids=Object.keys(st.dirty),dl=Object.keys(st.del);let n=0;const tot=ids.length+dl.length;
+  await pool(dl,4,async id=>{const r=await gf('/me/drive/special/approot:/'+nm(id),{method:'DELETE'});if(r.ok||r.status==404)delete st.del[id];else throw new Error('del '+r.status)});
+  await pool(ids,4,async id=>{const e0=st.cards[id],m0=e0&&e0.mod,rec=await idbGet('c',id);if(!rec){delete st.dirty[id];return}
+    for(const m of [...(rec.imgs||[]),...(rec.auds||[])]){if(m.id&&!st.up[m.id]){const b=await mGet0(m.id);if(b){await gput(mn(m.id),b);st.up[m.id]=1}}}
+    const js=JSON.stringify(rec),it=await gput(nm(id),new Blob([js],{type:'application/json'})),e=st.cards[id];
+    if(e){e.etag=it.eTag;e.h=hs(js);if(e.mod===m0)delete st.dirty[id]}
+    SY.msg='Uploading '+(++n+dl.length)+' / '+tot;syUi('syncing');if(n%50==0)syPut(st)});
+  for(const k of ['meta','legacy']){const e=st.fx[k];if(!e.dirty)continue;const js=k=='meta'?syMeta():JSON.stringify(S.legacy||null),it=await gput(k+'.json',new Blob([js],{type:'application/json'}));e.etag=it.eTag;e.h=hs(js);e.dirty=0}}
+async function syncRun(){const st=SY.st;if(!st||!st.on)return;if(SY.busy)return SY.busy;if(!navigator.onLine){syUi('offline');return}
+  SY.busy=(async()=>{try{syUi('syncing');SY.msg='Syncing…';
+    if(!st.root){const r=await gf('/me/drive/special/approot?select=id');if(!r.ok)throw new Error('root '+r.status);st.root=(await r.json()).id}
+    await syPull(st);await syPush(st);st.last=Date.now();await idbPut('k','sync',st);SY.fail.clear();syUi('ok')}
+  catch(e){console.error(e);await idbPut('k','sync',st);syUi(e.message=='signin'?'signin':e instanceof TypeError?'offline':'error',e)}
+  finally{SY.busy=null}})();return SY.busy}
+/* --- UI --- */
+function syText(){const st=SY.st;if(!st||!st.on)return 'Not signed in. Your data stays only in this browser.';const t=st.last?new Date(st.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  return {ok:'Synced'+(t?' at '+t:''),syncing:SY.msg||'Syncing…',offline:'Offline — changes will upload when the connection is back',signin:'Please sign in again',error:'Sync error: '+(SY.err||'unknown')+' (will retry)',off:'Ready'}[SY.state]||''}
+function syUi(s,e){if(s)SY.state=s;if(e)SY.err=e.message;const b=$('#sy'),st=SY.st,on=st&&st.on;
+  if(b){b.style.display=on?'':'none';const bad=SY.state=='signin'||SY.state=='error'||SY.state=='offline';b.style.color=bad?'var(--err)':SY.state=='ok'?'var(--pri)':'';b.style.animation=SY.state=='syncing'?'syp 1s infinite':'';b.title='OneDrive sync — '+syText();
+    const p=b.querySelector('path');if(p)p.setAttribute('d',bad?IC.cloud_off:IC.cloud)}
+  const t=$('#sys');if(t)t.textContent=syText()}
+function syClick(){if(SY.state=='signin')syLogin();else syncRun()}
+async function syOut(){if(!await ask('Sign out of OneDrive? Data stays on this device and in OneDrive.'))return;localStorage.removeItem('gp_auth');localStorage.removeItem('gp_on');
+  SY.st={on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},fx:{meta:{etag:'',h:'',mod:0,dirty:0},legacy:{etag:'',h:'',mod:0,dirty:0}},last:0};await idbPut('k','sync',SY.st);SY.state='off';syUi();settings()}
+function syCtl(){const on=SY.st&&SY.st.on;return h('div',{style:'display:flex;flex-direction:column;gap:6px'},
+  on?h('div',{cls:'row',style:'margin:0'},h('button',{onclick:()=>syncRun()},ic('cloud',18),'Sync now'),h('button',{onclick:syOut},'Sign out')):h('button',{onclick:syLogin},ic('cloud',18),'Sign in with Microsoft'),
+  h('div',{id:'sys',cls:'mut',style:'font-size:12px'},syText()))}
+document.addEventListener('visibilitychange',()=>{if(SY.st&&SY.st.on){if(document.hidden)setTimeout(syncRun,800);else syKick(500)}});
+addEventListener('online',()=>{SY.fail.clear();syKick(1000)});
+setInterval(()=>{if(!document.hidden&&SY.st&&SY.st.on&&!SY.busy)syncRun()},300000);
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+load().then(async()=>{if(perCard)lastCards=new Map(S.cards.map(c=>[c.id,JSON.stringify(c)]));normalize();await migrateMedia();await syBoot();await syInit();scanAll=true;await flush();tabs();draw()});
 </script></body></html>
