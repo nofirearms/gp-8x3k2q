@@ -114,7 +114,7 @@ IC.download='M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z';IC.drag_indicator='M11 1
 IC.info='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z';IC.add_photo='M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z';IC.archive='M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z';
 IC.link='M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z';IC.select_all='M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z';
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.17.2',BUILD='2026-12-10';
+const VERSION='1.18.0',BUILD='2026-12-10';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -337,9 +337,15 @@ const THC=new Map();
 function thumb(im){const cv=h('canvas',{style:'width:100%;border-radius:12px;display:block'});
   cv._ready=new Promise(res=>{const paint=i=>{const W=340,H=Math.round(W*i.naturalHeight/i.naturalWidth);cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(i,0,0,W,H);x.lineCap=x.lineJoin='round';(im.strokes||[]).forEach(st=>{x.globalAlpha=st.a||1;x.strokeStyle=st.c;x.lineWidth=(st.w||3)*W/700;x.beginPath();st.p.forEach((q,j)=>j?x.lineTo(q[0]*W,q[1]*H):x.moveTo(q[0]*W,q[1]*H));x.stroke()});res()},hit=THC.get(im.id);
     if(hit&&hit.complete&&hit.naturalWidth){paint(hit);return}const i=new Image();i.onload=()=>{THC.set(im.id,i);if(THC.size>80)THC.delete(THC.keys().next().value);paint(i)};i.onerror=()=>res();mUrl(im.id).then(u=>{if(u)i.src=u;else res()})});return cv}
-function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{};return Object.entries(hh).filter(([k])=>k.startsWith('del:')?(!ids&&k.startsWith('del:'+deck+':')):(!ids||ids.includes(k))).map(([,v])=>v)}
+/* --- statistics are only ever merged (per-day maximum), never overwritten --- */
+function mergeHist(a,b){const o={};for(const src of [a||{},b||{}])for(const k in src){const x=src[k],y=o[k];if(!y)o[k]=Object.assign({},x);else{y.sec=Math.max(y.sec||0,x.sec||0);y.plays=Math.max(y.plays||0,x.plays||0);if((x.at||0)>(y.at||0))y.at=x.at}}return o}
+function mergeLegacy(a,b){if(!a)return b||null;if(!b)return a;const o=Object.assign({},a,b);o.hist={};for(const k of new Set([...Object.keys(a.hist||{}),...Object.keys(b.hist||{})]))o.hist[k]=mergeHist((a.hist||{})[k],(b.hist||{})[k]);
+  o.delReps={};for(const k of new Set([...Object.keys(a.delReps||{}),...Object.keys(b.delReps||{})]))o.delReps[k]=Math.max((a.delReps||{})[k]||0,(b.delReps||{})[k]||0);return o}
+function statsMerge(c,o){c.hist=mergeHist(c.hist,o.hist);c.count=Math.max(c.count||0,o.count||0);c.total=Math.max(c.total||0,o.total||0);c.time=Math.max(c.time||0,o.time||0)}
+function statTotals(){let sec=0,reps=0;S.cards.forEach(c=>{sec+=c.total||0;reps+=c.count||0});const L=S.legacy||{};Object.entries(L.hist||{}).forEach(([k,m])=>{if(k.startsWith('del:'))Object.values(m).forEach(x=>sec+=x.sec||0)});Object.values(L.delReps||{}).forEach(n=>reps+=n);return {sec,reps}}
+function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{},live=new Set(S.cards.map(c=>c.id));return Object.entries(hh).filter(([k])=>k.startsWith('del:')?(!ids&&k.startsWith('del:'+deck+':')&&!live.has(k.slice(k.lastIndexOf(':')+1))):(!ids||ids.includes(k))).map(([,v])=>v)}
 function archiveHist(cs){S.legacy=S.legacy||{hist:{}};const L=S.legacy;L.hist=L.hist||{};L.delReps=L.delReps||{};
-  cs.forEach(c=>{const m={};let any=false;for(const k in (c.hist||{})){const x=c.hist[k];if(x.sec>0||x.plays>0){m[k]={sec:x.sec,plays:x.plays};any=true}}if(any)L.hist['del:'+c.deck+':'+c.id]=m;L.delReps[c.deck]=(L.delReps[c.deck]||0)+(c.count||0)})}
+  cs.forEach(c=>{const m={};let any=false;for(const k in (c.hist||{})){const x=c.hist[k];if(x.sec>0||x.plays>0){m[k]={sec:x.sec,plays:x.plays};any=true}}const key='del:'+c.deck+':'+c.id;if(L.hist[key]){L.hist[key]=mergeHist(L.hist[key],m);return}if(any)L.hist[key]=m;L.delReps[c.deck]=(L.delReps[c.deck]||0)+(c.count||0)})}
 function cardInfo(c){const fo=S.folders.find(f=>f.id==c.folder),dk=S.decks.find(k=>k.id==c.deck),im=c.imgs&&c.imgs[0],tags=[c.rootSel,c.scaleSel,c.modeSel].filter(Boolean).join(' · '),kv=(l,v)=>[h('span',{cls:'mut'},l),h('b',{},v)];
   return [h('h2',{style:'margin:0;font-size:20px;font-weight:500;color:'+(({info:'var(--info)',arch:'var(--arch)'})[tone(c)]||ccol(c)||'var(--pri)')},c.name||'Untitled'),h('div',{cls:'mut'},[dk&&dk.name,fo&&fpath(fo.id)].filter(Boolean).join(' / ')),tags?h('div',{},tags):null,
     (c.tags&&c.tags.length)?h('div',{cls:'tags'},...c.tags.map(t=>h('span',{cls:'tag',style:'padding:1px 8px'},t))):null,im?(im.vid?vthumb(im):thumb(im)):null,
@@ -480,6 +486,15 @@ async function exportAll(){toast('Preparing export…');const EXT={'image/png':'
   const data={app:'guitar-practice',format:2,exported:Date.now(),decks:S.decks,folders:S.folders,presets:S.presets||[],algos:S.algos,legacy:S.legacy,deck:S.deck,cards:[]};
   try{for(const c of S.cards){const k=JSON.parse(JSON.stringify(c));for(const im of k.imgs||[])if(!im.vid)im.id=await nameOf(im.id);for(const a of k.auds||[])a.id=await nameOf(a.id);k.imgs=(k.imgs||[]).filter(x=>x.id||x.vid);k.auds=(k.auds||[]).filter(x=>x.id);data.cards.push(k)}
     ents.unshift({name:'data.json',blob:new Blob([JSON.stringify(data)],{type:'application/json'})});await saveFile('guitar-practice-backup-'+today()+'.zip',await zipBuild(ents),m=>toast(m))}catch(e){toast('Export failed: '+(e&&e.message||e))}}
+async function statsRestore(file){let d;
+  try{if(/\.zip$/i.test(file.name)){const z=await zipRead(file),jb=await z.get('data.json');if(!jb)throw new Error('no data.json');d=JSON.parse(await jb.text())}else d=JSON.parse(await file.text())}catch(e){toast('Could not read this file ('+(e&&e.message||e)+')');return}
+  if(!d||d.app!='guitar-practice'||!Array.isArray(d.cards)){toast('Not a Guitar practice export');return}
+  if(!await ask('Merge statistics from this backup ('+d.cards.length+' cards'+(d.exported?', exported '+new Date(d.exported).toLocaleDateString():'')+')? Only training history is added (per day, the larger value wins). Cards, folders and media are not changed. Cards that exist only in the backup are counted as deleted — sync first if they live on another device.'))return;
+  const b=statTotals(),ids=new Set(S.cards.map(c=>c.id));let upd=0,arch=0;
+  d.cards.forEach(bc=>{const c=S.cards.find(x=>x.id==bc.id);if(c){statsMerge(c,bc);upd++}else if(bc.hist&&Object.keys(bc.hist).length){if(!bc.deck)bc.deck=S.deck;archiveHist([bc]);arch++}});
+  if(d.legacy)S.legacy=mergeLegacy(S.legacy,d.legacy);
+  scanAll=true;await flush();const a=statTotals();draw();
+  toast('Statistics merged: +'+hms(Math.max(0,a.sec-b.sec))+' training time, +'+Math.max(0,a.reps-b.reps)+' repetitions ('+upd+' cards updated, '+arch+' deleted cards restored)')}
 async function importAll(file){let d,z=null;
   try{if(/\.zip$/i.test(file.name)){z=await zipRead(file);const jb=await z.get('data.json');if(!jb)throw new Error('no data.json');d=JSON.parse(await jb.text())}else d=JSON.parse(await file.text())}catch(e){toast('Could not read this file ('+(e&&e.message||e)+')');return}
   if(!d||d.app!='guitar-practice'||!Array.isArray(d.cards)){toast('Not a Guitar practice export');return}
@@ -488,9 +503,9 @@ async function importAll(file){let d,z=null;
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   const m=$('#md');m.innerHTML='';const pr=h('div',{},'Importing…');m.append(h('h3',{},'Import'),pr);if(!m.open)m.showModal();
   try{let k=0;for(const n of names){const id=n.slice(6),b=await z.get(n);if(b)await mPut(id,b.slice(0,b.size,mimeOf(id)),true);if(++k%20==0){pr.textContent='Importing media '+k+' / '+names.length;await new Promise(r=>setTimeout(r))}}
-    pr.textContent='Saving…';const merge=(a,b)=>{const mp=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>mp.set(x.id,x));return [...mp.values()]};
+    pr.textContent='Saving…';const merge=(a,b)=>{const mp=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>mp.set(x.id,x));return [...mp.values()]},oldC=new Map(S.cards.map(c=>[c.id,c]));
     (d.folders||[]).forEach(f=>{if(!f.deck)f.deck=S.deck});d.cards.forEach(c=>{if(!c.deck)c.deck=S.deck});
-    S.decks=merge(S.decks,d.decks);S.folders=merge(S.folders,d.folders);S.cards=merge(S.cards,d.cards);S.presets=merge(S.presets,d.presets);S.algos=merge(S.algos,d.algos);if(d.legacy)S.legacy=d.legacy;
+    S.decks=merge(S.decks,d.decks);S.folders=merge(S.folders,d.folders);S.cards=merge(S.cards,d.cards);S.cards.forEach(c=>{const o=oldC.get(c.id);if(o&&o!==c)statsMerge(c,o)});S.presets=merge(S.presets,d.presets);S.algos=merge(S.algos,d.algos);if(d.legacy)S.legacy=mergeLegacy(S.legacy,d.legacy);
     normalize();await migrateMedia();scanAll=true;await flush();m.close();tabs();draw();toast('Imported '+d.cards.length+' cards')}catch(e){m.close();toast(e&&e.name=='QuotaExceededError'?'Import stopped: browser storage is full. Private/incognito windows allow only about 200 MB — use a normal window.':'Import failed: '+(e&&e.message||e))}}
 function datePick(val,cb){const d=$('#md');let [y,m]=val.split('-').map(Number);m--;d.innerHTML='';const body=h('div',{cls:'cal'}),title=h('b',{style:'flex:1;text-align:center'});
   const render=()=>{title.textContent=new Date(y,m,1).toLocaleString('en',{month:'long',year:'numeric'});const first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),cells=[];
@@ -507,7 +522,7 @@ async function wipeAll(){$('#md').close();const d=await idb;V.tabs.forEach(id=>{
   S={folders:[],cards:[]};V.tabs=[];V.cur=null;V.snap={};V.mode={};V.newIds=new Set();V.paused=null;V.drawer=false;RS={};selF=null;selCard=null;checked.clear();
   normalize();await flush();tabs();draw();toast('Database cleared')}
 function alertBox(t,cb){const d=$('#md');d.innerHTML='';d.append(h('h3',{},'Message'),h('p',{style:'white-space:pre-wrap'},t),h('div',{cls:'row'},h('button',{cls:'g',onclick:()=>d.close()},'OK')));d.onclose=()=>{d.onclose=null;cb&&cb()};d.showModal()}
-function settings(){const d=$('#md');d.innerHTML='';const st=S.set,impIn=h('input',{type:'file',accept:'.zip,.json,application/zip,application/json',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)}});
+function settings(){const d=$('#md');d.innerHTML='';const st=S.set,impIn=h('input',{type:'file',accept:'.zip,.json,application/zip,application/json',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)}}),stIn=h('input',{type:'file',accept:'.zip,.json,application/zip,application/json',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f)statsRestore(f)}});
   d.append(h('h3',{},'Settings'),
     fld('New day starts at',h('input',{type:'time',value:st.dayStart,onchange:e=>{st.dayStart=e.target.value||'00:00';save();toast('Day starts at '+st.dayStart)}})),
     fld('Accent color',h('div',{cls:'row',style:'margin:0'},h('input',{type:'color',value:st.accent,style:'padding:0;width:56px;height:34px',oninput:e=>{st.accent=e.target.value;applySettings()},onchange:save}),h('button',{onclick:()=>{st.accent='#8ee59b';applySettings();save();settings()}},'Reset'))),
@@ -519,7 +534,7 @@ function settings(){const d=$('#md');d.innerHTML='';const st=S.set,impIn=h('inpu
     fld('Metronome sound',h('div',{cls:'row',style:'margin:0'},h('select',{style:'flex:1',onchange:e=>{st.sound=e.target.value;save();testSound()}},[['click','Classic click'],['wood','Wood block'],['beep','Beep'],['hat','Hi-hat']].map(([v,l])=>h('option',{value:v,selected:v==st.sound},l))),h('button',{onclick:testSound},ic('play_arrow',18),'Test'))),
     fld('Repeat algorithms',h('button',{onclick:algosDlg},'Edit algorithms…')),
     fld('OneDrive sync',syCtl()),
-    fld('Backup / transfer',h('div',{cls:'row',style:'margin:0'},h('button',{onclick:exportAll},ic('download',18),'Export data'),h('button',{onclick:()=>impIn.click()},'Import…'),impIn)),
+    fld('Backup / transfer',h('div',{cls:'row',style:'margin:0'},h('button',{onclick:exportAll},ic('download',18),'Export data'),h('button',{onclick:()=>impIn.click()},'Import…'),impIn,h('button',{title:'Merge only the training history from an older backup',onclick:()=>stIn.click()},'Restore statistics…'),stIn)),
     fld('Clear database',h('button',{onclick:wipeDlg},ic('delete',18),'Delete all data…')),
     h('div',{cls:'mut',style:'font-size:12px;margin:2px 0 0'},'Guitar practice · version '+VERSION+' · build '+BUILD),
     h('div',{cls:'row'},h('button',{cls:'g',onclick:()=>d.close()},'Done')));if(!d.open)d.showModal()}
@@ -854,16 +869,16 @@ async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed sin
     const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const m=await r.json();
     if(k=='meta'&&S.folders.length>5&&(m.folders||[]).length<S.folders.length/2&&!await ask('The OneDrive copy has far fewer folders ('+(m.folders||[]).length+' vs '+S.folders.length+' here). Replace the folders here with it?')){e.etag=it.eTag;e.dirty=1;e.mod=Date.now();continue}
     if(k=='meta'){S.folders=m.folders||[];S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta())}
-    else{S.legacy=m;e.h=hs(JSON.stringify(S.legacy))}
-    syLog('↓ '+(k=='meta'?'folders and settings':'practice history')+' updated from OneDrive','dl');e.etag=it.eTag;e.mod=rm;e.dirty=0;ch=1}
+    else{S.legacy=mergeLegacy(S.legacy,m);e.h=hs(JSON.stringify(m))}
+    syLog('↓ '+(k=='meta'?'folders and settings':'practice history')+' updated from OneDrive','dl');const kd=k=='legacy'&&e.h!==hs(JSON.stringify(S.legacy));e.etag=it.eTag;e.mod=kd?Date.now():rm;e.dirty=kd?1:0;ch=1}
   let n=0,perr=null;try{await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
     SY.msg='Downloading '+(++n)+' / '+dl.length;syUi('syncing');
     if(st.dirty[id]&&e.etag&&e.mod>rm){syLog('Kept local “'+(c.name||'Untitled')+'” (changed here after the OneDrive copy)','warn');e.etag=it.eTag;return}
     if(V.tabs.includes(id)&&dirty(id)){syLog('“'+(c.name||'Untitled')+'” is open with unsaved edits — kept the local version','warn');st.dirty[id]=1;e.mod=Date.now();e.etag=it.eTag;return}
-    const i=S.cards.findIndex(x=>x.id==id);if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.iid=it.id;e.mod=rm;delete st.dirty[id];applied.push(id);syCap('dl','↓ '+(c.name||'Untitled')+(i<0?' (new)':''),'dl');
+    const i=S.cards.findIndex(x=>x.id==id);let ex=0;if(i>=0){const sg=z=>JSON.stringify(z.hist||{})+(z.count||0)+(z.total||0),b0=sg(c);statsMerge(c,S.cards[i]);ex=b0!==sg(c)}if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.iid=it.id;if(ex){st.dirty[id]=1;e.mod=Date.now()}else{e.mod=rm;delete st.dirty[id]}applied.push(id);syCap('dl','↓ '+(c.name||'Untitled')+(i<0?' (new)':''),'dl');
     [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})})}catch(e){perr=e;syLog('Download failed: '+(e.message||e),'err')}syCapEnd('dl','card(s) downloaded');
   if(gone.length>20&&gone.length>S.cards.length*.2&&!await ask('OneDrive reports '+gone.length+' deleted cards. Delete them here too?')){syLog('Deleting '+gone.length+' card(s) here was declined — local cards kept','warn');gone.length=0}
-  if(gone.length){syLog('✕ removing '+gone.length+' card(s) deleted on OneDrive: '+gone.slice(0,8).map(id=>{const c0=S.cards.find(x=>x.id==id);return c0?(c0.name||'Untitled'):id}).join(', ')+(gone.length>8?', …':''),'warn');const g=new Set(gone);S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
+  if(gone.length){syLog('✕ removing '+gone.length+' card(s) deleted on OneDrive: '+gone.slice(0,8).map(id=>{const c0=S.cards.find(x=>x.id==id);return c0?(c0.name||'Untitled'):id}).join(', ')+(gone.length>8?', …':''),'warn');const g=new Set(gone);archiveHist(S.cards.filter(c=>g.has(c.id)));S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
   if(applied.length||ch){normalize();applied.forEach(id=>{PEND.add(id);const c=S.cards.find(x=>x.id==id);if(c)st.cards[id].h=hs(JSON.stringify(c))});applySettings();await flush();tabs();draw()}
   if(!items.length&&!n&&!gone.length&&!ch)syLog('Pull: nothing new on OneDrive');if(perr)throw perr;if(nd)st.delta=nd}
 /* --- push --- */
