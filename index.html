@@ -796,7 +796,7 @@ function audioLibDlg(){const d=$('#md'),k=S.decks.find(x=>x.id==S.deck);if(!k)re
     ap.onloadedmetadata=()=>{ap.playbackRate=rate;if(reg)ap.currentTime=a.a};
     ap.onplay=()=>{if(reg&&(ap.currentTime<a.a||ap.currentTime>=a.b-.02))ap.currentTime=a.a;const f=()=>{if(ap.paused)return;if(reg&&ap.currentTime>=a.b-.01){if(a.loop)ap.currentTime=a.a;else{ap.pause();ap.currentTime=a.a;return}}ap._r=requestAnimationFrame(f)};f()};
     ap.onended=()=>{if(a.loop){ap.currentTime=reg?a.a:0;ap.play()}}};
-  list.replaceChildren(...(k.alib.length?k.alib.map((a,i)=>{const sm=[a.speed&&a.speed!=100?a.speed+'%':'',a.vol!=null&&a.vol!=100?'vol '+a.vol+'%':'',a.loop?'loop':'',a.b>a.a?a.a.toFixed(1)+'–'+a.b.toFixed(1)+'s':''].filter(Boolean).join(' · '),du=h('span',{},'');
+  list.replaceChildren(...(k.alib.length?k.alib.map((a,i)=>{if(SY.st&&a.id)SY.st.up[a.id]=1;SY.fail.delete(a.id);const sm=[a.speed&&a.speed!=100?a.speed+'%':'',a.vol!=null&&a.vol!=100?'vol '+a.vol+'%':'',a.loop?'loop':'',a.b>a.a?a.a.toFixed(1)+'–'+a.b.toFixed(1)+'s':''].filter(Boolean).join(' · '),du=h('span',{},'');
     mUrl(a.id).then(u=>{if(!u)return;const x=new Audio(u);x.onloadedmetadata=()=>{if(isFinite(x.duration))du.textContent=mmss(Math.round(x.duration))}});
     const row=h('div',{cls:'tile',style:'margin-top:6px'},h('div',{},h('b',{},a.name||'Untitled'),a.comment?h('div',{cls:'mut',style:'white-space:pre-wrap;font-size:12px'},a.comment):null,h('div',{cls:'mut',style:'font-size:11px'},du,sm?' · '+sm:'')),
       h('button',{cls:'ib g',title:'Play with the saved settings',onclick:async()=>{await setAp(a);[...list.children].forEach(x=>x.classList.remove('sel'));row.classList.add('sel');ap.play().catch(()=>{})}},ic('play_arrow',22)),
@@ -871,7 +871,7 @@ function syHook(ops,dels,mc){const st=SY.st;if(!st||!st.on)return;let ch=0,now=D
   if(mc){const e=st.fx.meta;if(e.etag&&e.h!==hs(syMeta())){e.mod=now;e.dirty=1;ch=1}if(S.legacy){const g=st.fx.legacy;if(g.etag&&g.h!==hs(JSON.stringify(S.legacy))){g.mod=now;g.dirty=1;ch=1}}}
   if(ch){syPut(st);syKick(15000,'local changes')}}
 /* --- media: fetched from OneDrive only when a card needs it --- */
-async function mGet(id){const b=await mGet0(id),st=SY.st;if(b||!id||!st||!st.on||!st.up[id]||SY.fail.has(id)||!navigator.onLine)return b;if(SY.media.has(id))return SY.media.get(id);
+async function mGet(id){const b=await mGet0(id),st=SY.st;if(b||!id||!st||!st.on||!(st.up[id]||S.decks.some(k=>(k.alib||[]).some(a=>a.id==id)))||SY.fail.has(id)||!navigator.onLine)return b;if(SY.media.has(id))return SY.media.get(id);
   const p=(async()=>{try{const r=await gf('/me/drive/special/approot:/'+mn(id)+':/content');if(!r.ok)throw 0;const x=await r.blob(),t=x.type&&x.type!='application/octet-stream'?x.type:mimeOf(id),bb=x.slice(0,x.size,t);await mPut(id,bb);return bb}catch(e){SY.fail.add(id);return null}finally{SY.media.delete(id)}})();SY.media.set(id,p);return p}
 /* --- reconcile: compare local synced cards with the names that exist in OneDrive (catches deletions the delta did not describe) --- */
 async function syRec(st){const set=new Map();let u='/me/drive/items/'+st.root+'/children?$select=id,name&$top=1000';
@@ -907,6 +907,7 @@ async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed sin
   if(gone.length>20&&gone.length>S.cards.length*.2&&!await ask('OneDrive reports '+gone.length+' deleted cards. Delete them here too?')){syLog('Deleting '+gone.length+' card(s) here was declined — local cards kept','warn');gone.length=0}
   if(gone.length){syLog('✕ removing '+gone.length+' card(s) deleted on OneDrive: '+gone.slice(0,8).map(id=>{const c0=S.cards.find(x=>x.id==id);return c0?(c0.name||'Untitled'):id}).join(', ')+(gone.length>8?', …':''),'warn');const g=new Set(gone);archiveHist(S.cards.filter(c=>g.has(c.id)));S.cards=S.cards.filter(c=>!g.has(c.id));V.tabs=V.tabs.filter(x=>!g.has(x));if(g.has(V.cur))V.cur=null;gone.forEach(id=>{delete st.cards[id];delete st.dirty[id]});ch=1}
   if(applied.length||ch){normalize();applied.forEach(id=>{PEND.add(id);const c=S.cards.find(x=>x.id==id);if(c)st.cards[id].h=hs(JSON.stringify(c))});applySettings();await flush();tabs();draw()}
+  try{for(const dk of S.decks)for(const a of dk.alib||[]){if(!a.id)continue;st.up[a.id]=1;if(!await mGet0(a.id)){SY.fail.delete(a.id);syCap('dl','↓ audio library file '+(a.name||a.id),'dl');if(!await mGet(a.id))syLog('Could not download audio library file “'+(a.name||a.id)+'”','warn')}}}catch(e){syLog('Audio library download failed: '+(e.message||e),'err')}
   if(!items.length&&!n&&!gone.length&&!ch)syLog('Pull: nothing new on OneDrive');if(perr)throw perr;if(nd)st.delta=nd}
 /* --- push --- */
 async function syPush(st){
