@@ -114,7 +114,7 @@ IC.download='M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z';IC.drag_indicator='M11 1
 IC.info='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z';IC.add_photo='M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z';IC.archive='M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z';
 IC.link='M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z';IC.select_all='M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z';
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.17.0',BUILD='2026-12-10';
+const VERSION='1.17.2',BUILD='2026-12-10';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -162,6 +162,7 @@ let _fm=null;const FMAP=()=>_fm||(_fm=new Map(S.folders.map(f=>[f.id,f])));
 const tone=c=>{if(c.state=='Info')return 'info';if(c.state=='Archived')return 'arch';const f=FMAP().get(c.folder);return f?(f.state=='Info'?'info':f.state=='Archived'?'arch':''):''};
 const fcol=(f,anc)=>{if(!f)return '';if(!anc&&(f.state=='Archived'||f.state=='Info'))return '';let g=f,n=0;while(g&&n++<50){if(g.color)return g.color;g=FMAP().get(g.p)}return ''};
 const ccol=c=>tone(c)?'':fcol(FMAP().get(c.folder));
+const fpath=fid=>{const p=[];let g=FMAP().get(fid),n=0;while(g&&n++<50){p.unshift(g.name);g=FMAP().get(g.p)}return p.join(' / ')};
 const inArch=c=>{if(c.state=='Archived')return true;let f=FMAP().get(c.folder),n=0;while(f&&n++<50){if(f.state=='Archived')return true;f=FMAP().get(f.p)}return false};
 const archDue=cs=>{const t=today();cs.forEach(c=>{if(inArch(c))c.due=t})};
 const isInfoCard=c=>{if(c.state=='Info')return true;const f=FMAP().get(c.folder);return !!f&&f.state=='Info'};
@@ -292,7 +293,7 @@ function dupCard(id){const s0=S.cards.find(c=>c.id==id);if(!s0)return;const c=JS
 /* library */
 function lib(){if(!V.cur)return;leave();V.cur=null;tabs();draw()}
 function openCard(id,edit){V.mode[id]=edit?'edit':(V.mode[id]||'train');if(V.tabs.includes(id)){showTab(id);return}V.tabs.push(id);V.snap[id]=snapOf(S.cards.find(c=>c.id==id));switchTo(id,edit)}
-let qf='',qc='',hideEmpty=false;const NEWF=new Set();
+let qf='',qc='',hideEmpty=true;const NEWF=new Set();
 let showAF=false,showND=false,showArC=false,selCard=null;const checked=new Set();
 function libView(r){r.className='lib';r.style.display='';let lim=300,curCs=[],rpStamp='';let subM=new Map(),chAll=new Map(),DC=null;const sub=id=>{let r=subM.get(id);if(!r){r=[id];(chAll.get(id)||[]).forEach(f=>r.push(...sub(f.id)));subM.set(id,r)}return r};const FS=new Map(S.folders.map(f=>[f.id,f.state||'Active'])),fvis=c=>showAF||(FS.get(c.folder)||'Active')!='Archived'||revF(c.folder),okc=c=>(c.state||'Active')=='Active'&&fvis(c),okv=c=>(c.state||'Active')!='Archived'&&fvis(c);
   const ptime=h('div',{cls:'flt'}),dk=S.decks.find(k=>k.id==S.deck),tree=h('div',{id:'tree'}),cl=h('div',{id:'cl'}),title=h('h2',{cls:'lt'}),cnt=h('span',{cls:'mut'}),ftg=h('div',{cls:'tags',style:'margin:0 0 6px'}),rp=h('div',{id:'rp'}),bulk=h('div',{cls:'row bulk',style:'display:none'});
@@ -314,7 +315,7 @@ function libView(r){r.className='lib';r.style.display='';let lim=300,curCs=[],rp
     const vis=c=>(c.state||'Active')=='Archived'?showArC:isInfoCard(c)?(showND||!!selF):(showND||c.due<=td),cs=S.cards.filter(c=>c.deck==S.deck&&fvis(c)&&(!is2||is2.has(c.folder))&&vis(c)&&(!qq||(c.name||'Untitled').toLowerCase().includes(qq)||(c.tags||[]).some(t=>t.toLowerCase().includes(qq)))).sort((a,b)=>(isInfoCard(b)&&(b.state||'Active')!='Archived')-(isInfoCard(a)&&(a.state||'Active')!='Archived')||(a.due<b.due?-1:1));curCs=cs;
     cl.replaceChildren(...(cs.length?cs.slice(0,lim).map(c=>h('div',{cls:'tile'+(c.id==selCard?' sel':'')+(tone(c)?' '+tone(c):''),style:'cursor:pointer',onclick:e=>{if(Date.now()-dragEnd<250||e.target.closest('button,input'))return;selCard=c.id;cl.querySelectorAll('.tile.sel').forEach(x=>x.classList.remove('sel'));e.currentTarget.classList.add('sel');rpFill()}},
       h('input',{type:'checkbox',checked:checked.has(c.id),onchange:e=>{e.target.checked?checked.add(c.id):checked.delete(c.id);bulkFill()}}),
-      h('div',{},h('b',{style:ccol(c)?'color:'+ccol(c):''},c.name||'Untitled'),h('div',{cls:'mut'},(c.state=='Info'?'info':'due '+c.due)+(()=>{const f=FMAP().get(c.folder);return f?' · '+f.name:''})()),(c.tags&&c.tags.length)?h('div',{cls:'tags',style:'margin-top:3px'},...c.tags.map(t=>h('span',{cls:'tag',style:'cursor:pointer;padding:1px 8px',onclick:e=>{e.stopPropagation();qc=t;draw()}},t))):null),
+      h('div',{},h('b',{style:ccol(c)?'color:'+ccol(c):''},c.name||'Untitled'),h('div',{cls:'mut'},(c.state=='Info'?'info':'due '+c.due)+(()=>{const f=FMAP().get(c.folder);return f?' · '+fpath(f.id):''})()),(c.tags&&c.tags.length)?h('div',{cls:'tags',style:'margin-top:3px'},...c.tags.map(t=>h('span',{cls:'tag',style:'cursor:pointer;padding:1px 8px',onclick:e=>{e.stopPropagation();qc=t;draw()}},t))):null),
       h('button',{cls:'ib g',title:'Train',onclick:()=>openCard(c.id)},ic('play_arrow',22)),h('button',{cls:'ib',title:'Edit',onclick:()=>openCard(c.id,true)},ic('edit',18)))):[h('p',{cls:'mut'},'No cards.')]),...(cs.length>lim?[h('button',{onclick:()=>{lim+=300;fill()}},'Show more ('+(cs.length-lim)+' left)')]:[]));
     [...cl.children].forEach((el,i)=>{const c=cs[i];if(c&&el.classList&&el.classList.contains('tile'))dragCard(el,()=>checked.has(c.id)?[...checked]:[c.id],dropCards)});
     {const td2=today();let t=0;S.cards.forEach(c=>{if(c.deck==S.deck&&(c.state||'Active')=='Active'&&(FS.get(c.folder)||'Active')=='Active'&&c.due<=td2)t+=c.parts.reduce((a,p)=>a+dur(p),0)});const m=Math.round(t/60);ptime.textContent='≈ '+(m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min');ptime.style.display=m?'':'none'}
@@ -340,7 +341,7 @@ function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{};return Objec
 function archiveHist(cs){S.legacy=S.legacy||{hist:{}};const L=S.legacy;L.hist=L.hist||{};L.delReps=L.delReps||{};
   cs.forEach(c=>{const m={};let any=false;for(const k in (c.hist||{})){const x=c.hist[k];if(x.sec>0||x.plays>0){m[k]={sec:x.sec,plays:x.plays};any=true}}if(any)L.hist['del:'+c.deck+':'+c.id]=m;L.delReps[c.deck]=(L.delReps[c.deck]||0)+(c.count||0)})}
 function cardInfo(c){const fo=S.folders.find(f=>f.id==c.folder),dk=S.decks.find(k=>k.id==c.deck),im=c.imgs&&c.imgs[0],tags=[c.rootSel,c.scaleSel,c.modeSel].filter(Boolean).join(' · '),kv=(l,v)=>[h('span',{cls:'mut'},l),h('b',{},v)];
-  return [h('h2',{style:'margin:0;font-size:20px;font-weight:500;color:'+(({info:'var(--info)',arch:'var(--arch)'})[tone(c)]||ccol(c)||'var(--pri)')},c.name||'Untitled'),h('div',{cls:'mut'},[dk&&dk.name,fo&&fo.name].filter(Boolean).join(' / ')),tags?h('div',{},tags):null,
+  return [h('h2',{style:'margin:0;font-size:20px;font-weight:500;color:'+(({info:'var(--info)',arch:'var(--arch)'})[tone(c)]||ccol(c)||'var(--pri)')},c.name||'Untitled'),h('div',{cls:'mut'},[dk&&dk.name,fo&&fpath(fo.id)].filter(Boolean).join(' / ')),tags?h('div',{},tags):null,
     (c.tags&&c.tags.length)?h('div',{cls:'tags'},...c.tags.map(t=>h('span',{cls:'tag',style:'padding:1px 8px'},t))):null,im?(im.vid?vthumb(im):thumb(im)):null,
     isInfoCard(c)?null:h('div',{cls:'stat'},...kv('Next review',c.due),...kv('Algorithm',algoOf(c).name+' · step '+c.freq),...kv('Finished',c.count||0),...kv('Total time',hms(c.total||0))),
     c.parts.length?h('div',{cls:'mut'},...c.parts.map(p=>h('div',{},(p.name||'Part')+' · '+p.bpm+' bpm · '+mmss(dur(p))))):null,
@@ -616,7 +617,7 @@ function trainPanel(c){
   M.sub=c.sub||1;
   const fo=S.folders.find(f=>f.id==c.folder);
   const info=h('div',{cls:'box'},h('div',{style:'display:flex;justify-content:space-between'},h('h2',{cls:tone(c),style:ccol(c)?'color:'+ccol(c):''},c.name||'Untitled'),h('button',{cls:'ib',title:'Card settings',onclick:()=>setDrawer(true)},ic('edit',18))),
-    fo&&h('div',{},fo.name),h('div',{},algoOf(c).name+' · ',h('b',{},c.freq)),
+    fo&&h('div',{},fpath(fo.id)),h('div',{},algoOf(c).name+' · ',h('b',{},c.freq)),
     h('div',{},'Count · ',h('b',{},c.count)),h('div',{},'Last training · ',h('b',{},rel(c.last))),
     h('div',{},'Due · ',h('b',{},c.due)),h('div',{},'Created · ',h('b',{},new Date(c.created).toLocaleString())),
     h('div',{},'Training time · ',h('b',{id:'ti'},hms(c.time))),h('div',{},'Total training time · ',h('b',{id:'to'},hms(c.total))),
@@ -654,7 +655,7 @@ function editPanel(c){
   c.tags=c.tags||[];
   return [fld('Name',h('input',{value:c.name,oninput:e=>{c.name=e.target.value;save();tabs()}})),num('Default tempo','tempo',30,300),mb('root','Roots'),mb('scale','Scales'),mb('mode','Modes'),
     fld('State',h('select',{onchange:e=>{c.state=e.target.value;if(c.state=='Archived')c.due=today();save();draw()}},ST.map(s=>h('option',{selected:s==c.state},s)))),
-    fld('Tags',tagsEd(c.tags,()=>save())),fld('Deck / Folder',h('button',{cls:'mb',onclick:()=>pickFolderDlg({title:'Deck and folder',deck:c.deck,folder:c.folder||null,onPick:(dk,fid)=>{c.deck=dk;c.folder=fid;archDue([c]);save();draw()}})},(()=>{const k=S.decks.find(x=>x.id==c.deck),f=S.folders.find(x=>x.id==c.folder),t=tone(c);return h('span',{style:t?'color:var('+(t=='info'?'--info':'--arch')+')':''},(k?k.name:'')+' / '+(f?f.name:'—'))})(),ic('folder',18))),
+    fld('Tags',tagsEd(c.tags,()=>save())),fld('Deck / Folder',h('button',{cls:'mb',onclick:()=>pickFolderDlg({title:'Deck and folder',deck:c.deck,folder:c.folder||null,onPick:(dk,fid)=>{c.deck=dk;c.folder=fid;archDue([c]);save();draw()}})},(()=>{const k=S.decks.find(x=>x.id==c.deck),f=S.folders.find(x=>x.id==c.folder),t=tone(c);return h('span',{style:t?'color:var('+(t=='info'?'--info':'--arch')+')':''},(k?k.name:'')+' / '+(f?fpath(f.id):'—'))})(),ic('folder',18))),
     fld('Algorithm',h('select',{onchange:e=>{c.algo=e.target.value;save();draw()}},S.algos.map(a=>h('option',{value:a.id,selected:a.id==c.algo},a.name)))),
     num('Step (frequency)','freq',0,999),hint,fld('Next review date',h('button',{cls:'mb',onclick:()=>datePick(c.due,v=>{c.due=v;save();draw()})},h('span',{},c.due),ic('today',18))),fld('Comment',h('textarea',{rows:3,value:c.comment,oninput:e=>{c.comment=e.target.value;save()}})),fld('Message',h('textarea',{rows:3,value:c.message,oninput:e=>{c.message=e.target.value;save()}})),
     h('button',{onclick:()=>dupCard(c.id)},ic('content_copy',18),'Duplicate card'),h('button',{onclick:async()=>{if(await ask('Delete this card?')){archiveHist([c]);S.cards=S.cards.filter(x=>x.id!=c.id);closeTab()}}},'Delete card')]}
@@ -672,7 +673,7 @@ function carousel(c){const n=c.imgs.length;if(n<2)return h('div',{id:'car',style
 const BR={pen:{w:3,a:1},marker:{w:8,a:1},hl:{w:18,a:.35}};
 function zoomBy(f,abs){V.zoom=abs||Math.max(.25,Math.min(5,V.zoom*f));const c0=cur();if(c0){c0.zoom=V.zoom;save()}const img=$('#stage img');if(img){img.style.maxWidth=img.style.maxHeight=V.zoom==1?'':'none';img.style.width=V.zoom==1?'':Math.round((V.fitW||img.clientWidth)*V.zoom)+'px'}const l=$('#zl');if(l)l.textContent=Math.round(V.zoom*100)+'%'}
 function stage(c){const st=$('#stage');st.innerHTML='';const im=c.imgs[V.ci];if(!im){st.append(h('p',{cls:'mut',style:'margin:auto'},'No image — paste (Ctrl+V) or use the image button'));return}
-  if(im.vid){st.onwheel=null;st.append(h('div',{cls:'iw vw'},vframe(im.vid)));return}
+  if(im.vid){st.onwheel=null;st.append(h('div',{style:'margin:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px'},h('div',{cls:'iw vw'},vframe(im.vid)),h('a',{href:im.vid.url,target:'_blank',rel:'noopener',cls:'mut',style:'font-size:12px'},'Video does not play? Open it in a new tab ↗')));return}
   const img=h('img'),cv=h('canvas',{cls:'on'});let cu=null;
   if(V.zoom!=1&&V.fitW){img.style.maxWidth=img.style.maxHeight='none';img.style.width=Math.round(V.fitW*V.zoom)+'px'}
   const fit=()=>{img.style.width=img.style.maxWidth=img.style.maxHeight='';V.fitW=img.clientWidth;if(V.zoom!=1){const w=img.clientWidth;img.style.maxWidth=img.style.maxHeight='none';img.style.width=Math.round(w*V.zoom)+'px'}};
@@ -706,7 +707,7 @@ function parseVideo(u){u=String(u||'').trim();if(!/^https?:\/\//i.test(u))return
   const host=x.hostname.replace(/^www\./,'').replace(/^m\./,''),p=x.pathname.split('/').filter(Boolean);let id='';
   const ts=v=>{const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(v||'');return m&&(m[1]||m[2]||m[3])?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
   if(host=='youtu.be')id=p[0];else if(/(^|\.)youtube(-nocookie)?\.com$/.test(host)){if(p[0]=='watch')id=x.searchParams.get('v');else if(['embed','shorts','live','v'].includes(p[0]))id=p[1]}
-  if(id&&/^[\w-]{6,15}$/.test(id)){const q=new URLSearchParams({rel:'0'}),t=ts(x.searchParams.get('t')||x.searchParams.get('start'));if(t)q.set('start',t);return {t:'yt',id,url:u,embed:'https://www.youtube.com/embed/'+id+'?'+q}}
+  if(id&&/^[\w-]{6,15}$/.test(id)){const q=new URLSearchParams({rel:'0',playsinline:'1'}),t=ts(x.searchParams.get('t')||x.searchParams.get('start'));if(t)q.set('start',t);if(/^https?:$/.test(location.protocol))q.set('origin',location.origin);return {t:'yt',id,url:u,embed:'https://www.youtube.com/embed/'+id+'?'+q}}
   if(host=='vimeo.com'||host=='player.vimeo.com'){const v=p.find(z=>/^\d+$/.test(z));if(v)return {t:'vimeo',id:v,url:u,embed:'https://player.vimeo.com/video/'+v}}
   if(/\.(mp4|webm|ogv|mov|m4v)$/i.test(x.pathname))return {t:'file',url:u,embed:u};return null}
 function vframe(v){return v.t=='file'?h('video',{src:v.embed,controls:'',playsinline:''}):h('iframe',{src:v.embed,title:'Video',allow:'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen',allowfullscreen:'',referrerpolicy:'strict-origin-when-cross-origin'})}
@@ -819,7 +820,8 @@ async function gput(name,b){const p='/me/drive/special/approot:/'+name;
 async function syInit(){const lg=await idbGet('k','synclog');if(Array.isArray(lg))SY.log=lg.concat(SY.log);let st=await idbGet('k','sync');st=Object.assign({on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},fx:{},last:0,selfDel:{},rec:0},st||{});
   ['meta','legacy'].forEach(k=>st.fx[k]=st.fx[k]||{etag:'',h:'',mod:0,dirty:0});st.on=!!(localStorage.getItem('gp_auth')&&localStorage.getItem('gp_on'));SY.st=st;if(st.on)syKick(1500,'app start')}
 let _syT=0;function syPut(st){clearTimeout(_syT);_syT=setTimeout(()=>idbPut('k','sync',st),300)}
-function syKick(ms,why){clearTimeout(SY.timer);if(why)SY.why=why;SY.timer=setTimeout(()=>{const w=SY.why;SY.why='';syncRun(w)},ms)}
+const syMode=()=>localStorage.getItem('gp_symode')||'chg';
+function syKick(ms,why){const m=syMode();if(m=='man'||(m!='chg'&&why!='app start'))return;clearTimeout(SY.timer);if(why)SY.why=why;SY.timer=setTimeout(()=>{const w=SY.why;SY.why='';syncRun(w)},ms)}
 /* --- called by flush() after local changes are written --- */
 function syHook(ops,dels,mc){const st=SY.st;if(!st||!st.on)return;let ch=0,now=Date.now();
   for(const [id,,js] of ops){const e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0});if(e.h!==hs(js)){e.mod=now;st.dirty[id]=1;ch=1}}
@@ -899,10 +901,10 @@ async function syOut(){if(!await ask('Sign out of OneDrive? Data stays on this d
   SY.st={on:false,delta:'',root:'',cards:{},dirty:{},del:{},up:{},selfDel:{},rec:0,fx:{meta:{etag:'',h:'',mod:0,dirty:0},legacy:{etag:'',h:'',mod:0,dirty:0}},last:0};await idbPut('k','sync',SY.st);SY.state='off';syUi();settings()}
 function syCtl(){const on=SY.st&&SY.st.on;return h('div',{style:'display:flex;flex-direction:column;gap:6px'},
   on?h('div',{cls:'row',style:'margin:0'},h('button',{onclick:()=>syncRun('manual')},ic('cloud',18),'Sync now'),h('button',{onclick:syOut},'Sign out')):h('button',{onclick:syLogin},ic('cloud',18),'Sign in with Microsoft'),
-  h('div',{id:'sys',cls:'mut',style:'font-size:12px'},syText()),h('button',{onclick:syLogDlg},ic('list',18),'Show sync log'))}
-document.addEventListener('visibilitychange',()=>{if(SY.st&&SY.st.on){if(document.hidden)setTimeout(()=>syncRun('app hidden'),800);else syKick(500,'app opened')}});
+  h('div',{id:'sys',cls:'mut',style:'font-size:12px'},syText()),h('select',{title:'Automatic synchronization',onchange:e=>{localStorage.setItem('gp_symode',e.target.value);syLog('Auto-sync mode: '+e.target.selectedOptions[0].textContent);if(e.target.value=='chg')syKick(1000,'mode changed')}},[['chg','Auto: on changes, on open/close, every 5 min'],['1','Auto: every 1 min'],['5','Auto: every 5 min'],['15','Auto: every 15 min'],['30','Auto: every 30 min'],['60','Auto: every hour'],['man','Off — manual only (cloud button)']].map(([v,l])=>h('option',{value:v,selected:v==syMode()},l))),h('button',{onclick:syLogDlg},ic('list',18),'Show sync log'))}
+document.addEventListener('visibilitychange',()=>{if(SY.st&&SY.st.on){if(document.hidden){if(syMode()=='chg')setTimeout(()=>syncRun('app hidden'),800)}else syKick(500,'app opened')}});
 addEventListener('online',()=>{SY.fail.clear();syKick(1000,'back online')});
-setInterval(()=>{if(!document.hidden&&SY.st&&SY.st.on&&!SY.busy)syncRun('periodic')},300000);
+setInterval(()=>{const m=syMode(),min=m=='chg'?5:+m;if(!min||document.hidden||!SY.st||!SY.st.on||SY.busy)return;if(Date.now()-(SY.st.last||0)>=min*60000-5000)syncRun('periodic')},30000);
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 load().then(async()=>{if(perCard)lastCards=new Map(S.cards.map(c=>[c.id,JSON.stringify(c)]));normalize();await migrateMedia();await syBoot();await syInit();scanAll=true;await flush();tabs();draw()});
