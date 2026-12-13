@@ -154,7 +154,7 @@ speed:'M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-
 unfold_more:'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z',
 smartphone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'});
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.24.0',BUILD='2026-12-12';
+const VERSION='1.24.1',BUILD='2026-12-12';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -569,19 +569,19 @@ const BT=(()=>{
       if(inst==='rhodes'){const c=ctx.createOscillator(),m=ctx.createOscillator(),mgn=ctx.createGain();c.frequency.value=f;m.frequency.value=f;
         mgn.gain.setValueAtTime(f*1.4*vel,t);mgn.gain.exponentialRampToValueAtTime(f*.12,t+.5);m.connect(mgn);mgn.connect(c.frequency);c.connect(out);c.start(t);m.start(t);c.stop(t+rel+.05);m.stop(t+rel+.05)}
       else[[1,1,'triangle'],[2,.3,'sine'],[3,.1,'sine']].forEach(([h,a,ty])=>osc(ty,f*h,a,t,t+rel+.05))})}};
-  /* bass: plucked-string model (Karplus-Strong) rendered once per note, cached */
-  const BV={finger:{len:1.4,g:.9985,lp:2,a:.35,sub:.5,sd:.6,click:0,rel:.14},pick:{len:1.2,g:.9985,lp:1,a:.6,sub:.25,sd:.5,click:.22,rel:.1},slap:{len:.8,g:.997,lp:0,a:.85,sub:.15,sd:.3,click:.55,rel:.06},
-    upright:{len:1.0,g:.9965,lp:3,a:.25,sub:.45,sd:.35,click:.18,rel:.08},fretless:{len:1.6,g:.999,lp:3,a:.3,sub:.55,sd:.7,click:0,rel:.16,gl:1}};
+  /* bass: additive plucked-string model (harmonics with their own decay, no noise), rendered once per note and cached */
+  const BV={finger:{len:2,p:1.5,pos:.25,tau:.9,d:.9,b:0,click:0,cf:900,sub:.35,rel:.14},pick:{len:1.6,p:1.05,pos:.15,tau:.8,d:.55,b:1.5,click:.14,cf:1100,sub:.2,rel:.1},
+    slap:{len:1.1,p:.8,pos:.12,tau:.5,d:.35,b:3,click:.3,cf:1300,sub:.1,rel:.06},upright:{len:1.5,p:1.9,pos:.3,tau:.5,d:1.3,b:.3,click:.12,cf:600,sub:.5,rel:.08},
+    fretless:{len:2,p:1.8,pos:.2,tau:1.2,d:1,b:0,click:0,cf:800,sub:.45,rel:.16,gl:1}};
   function ksBuf(n,kind){const key=kind+'|'+n;let r=KSC.get(key);if(r)return r;
-    const P=BV[kind],sr=ctx.sampleRate,f=440*2**((n-69)/12),p0=Math.max(2,Math.round(sr/f)),N=Math.round(sr*P.len),y=new Float32Array(N),fr=sr/p0;
-    for(let i=0;i<p0;i++)y[i]=R()*2-1;
-    for(let k=0;k<P.lp;k++)for(let i=p0-1;i>0;i--)y[i]=.5*(y[i]+y[i-1]);
-    for(let i=p0;i<N;i++)y[i]=P.g*.5*(y[i-p0]+y[i-p0+1]);
-    let z=0;for(let i=0;i<N;i++){z+=P.a*(y[i]-z);y[i]=z}
-    let pk=1e-6;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(y[i]));const sc=.8/pk,w=2*Math.PI*fr/sr,cl=Math.round(sr*.006);
-    for(let i=0;i<N;i++){y[i]=y[i]*sc+P.sub*.8*Math.sin(w*i)*Math.exp(-i/(sr*P.sd));if(i<cl)y[i]+=P.click*(R()*2-1)*(1-i/cl)}
-    let m=1e-6;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(y[i]));const k2=.9/m,tl=Math.min(400,N);for(let i=0;i<N;i++){y[i]*=k2;if(i>N-tl)y[i]*=(N-i)/tl}
-    const buf=ctx.createBuffer(1,N,sr);buf.getChannelData(0).set(y);r={buf,rate:fr/f};KSC.set(key,r);return r}
+    const P=BV[kind],sr=ctx.sampleRate,f=440*2**((n-69)/12),N=Math.round(sr*P.len),y=new Float32Array(N),H=Math.max(6,Math.min(32,Math.floor(4500/f)));
+    for(let h=1;h<=H;h++){const fh=f*h;if(fh>=sr/2.2)break;let a=Math.pow(h,-P.p)*(.4+.6*Math.abs(Math.sin(Math.PI*h*P.pos)));if(h===1)a*=1+P.sub;
+      const w=2*Math.PI*fh/sr,c2=2*Math.cos(w),r0=Math.exp(-1/(sr*P.tau/(1+P.d*(h-1)))),r1=Math.exp(-1/(sr*.008)),bb=P.b*h/10;let sp=-Math.sin(w),sc=0,e=1,bx=1;
+      for(let i=0;i<N;i++){y[i]+=a*e*(1+bb*bx)*sc;const sn=c2*sc-sp;sp=sc;sc=sn;e*=r0;bx*=r1}}
+    const ar=Math.round(sr*.003);for(let i=0;i<ar;i++)y[i]*=i/ar;
+    if(P.click){const L=Math.round(sr*.03);for(let i=0;i<L;i++)y[i]+=P.click*Math.sin(2*Math.PI*P.cf*i/sr)*Math.exp(-i/(sr*.004))}
+    let m=1e-6;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(y[i]));const k2=.9/m,tl=Math.min(600,N);for(let i=0;i<N;i++){y[i]*=k2;if(i>N-tl)y[i]*=(N-i)/tl}
+    const buf=ctx.createBuffer(1,N,sr);buf.getChannelData(0).set(y);r={buf,rate:1};KSC.set(key,r);return r}
   const B={n(t,n,dur,v){const kind=cfg.bass,d=Math.max(.08,dur);
     if(kind==='synth'){const f=440*2**((n-69)/12),o=ctx.createOscillator(),o2=ctx.createOscillator(),fl=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o2.type='sine';fl.type='lowpass';fl.Q.value=4;
       fl.frequency.setValueAtTime(2200,t);fl.frequency.exponentialRampToValueAtTime(380,t+.14);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.55,t+.006);g.gain.setTargetAtTime(0,t+d*.75,.04);
