@@ -158,7 +158,7 @@ speed:'M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-
 unfold_more:'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z',
 smartphone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'});
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.26.0',BUILD='2026-12-12';
+const VERSION='1.26.1',BUILD='2026-12-12';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -307,7 +307,7 @@ TK.start(()=>{const now=Date.now();let dt=(now-lastT)/1000;lastT=now;if(dt>120)d
     else if(id==V.cur&&!V.paused&&V.mode[id]!='edit')count=true;
     if(count){c.time+=n;c.total+=n;hist(c).sec+=n}});
   upd();if(++tc%30==0)save()},1000);
-function finish(ok){const c=cur();stopRun();if(isInfoCard(c)){V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);closeTab();return}c.count++;hist(c).plays++;hist(c).at=c.last=Date.now();
+function finish(ok){const c=cur();stopRun();btStopCard();if(isInfoCard(c)){V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);closeTab();return}c.count++;hist(c).plays++;hist(c).at=c.last=Date.now();
   const a=algoOf(c);
   if(!ok){c.freq=nfreq(a.sub,c.freq);c.due=addDays(1)}
   else{c.due=addDays(ivl(a,c.freq));c.freq=nfreq(a.add,c.freq)}
@@ -323,7 +323,7 @@ async function closeCard(id=V.cur){if(dirty(id)&&!await ask('Discard unsaved cha
   if(V.newIds.has(id))S.cards=S.cards.filter(c=>c.id!=id);else if(dirty(id))revert(id);closeTab(id)}
 function tabs(){const t=$('#top');t.innerHTML='';t.append(h('button',{cls:'chip'+(V.cur?'':' on'),onclick:lib},ic('menu',18),'Library'));V.tabs.forEach(id=>{const c=S.cards.find(x=>x.id==id);if(c)t.append(h('button',{cls:'chip'+(id==V.cur?' on':''),onclick:()=>showTab(id)},c.name||'Untitled',h('span',{cls:'tx',title:'Close card',onclick:e=>{e.stopPropagation();closeCard(id)}},ic('close',14))))});
   t.append(h('span',{style:'flex:1'}),h('button',{cls:'ib',id:'pz',title:'Pause all timers',style:'display:none',onclick:pauseAll},ic('pause',18)),h('button',{cls:'ib',title:'Audio library (shared by the whole deck)',onclick:audioLibDlg},ic('library_music',20)),btTopBtn(),h('button',{cls:'ib',title:'History — cards practiced today',onclick:()=>{hDay=0;historyModal()}},ic('history',20)),h('button',{cls:'ib',title:'Statistics',onclick:statsDeck},ic('bar_chart',20)),h('button',{cls:'ib',id:'sy',title:'OneDrive sync (right-click: sync log)',style:'display:none',onclick:syClick,oncontextmenu:e=>{e.preventDefault();syLogDlg()}},ic('cloud',20)),h('button',{cls:'ib',title:'Settings',onclick:settings},ic('settings',20)));pzUpd();syUi()}
-function closeTab(id=V.cur){const was=id==V.cur;if(was)stopRun();else if(RS[id])RS[id].run=false;delete RS[id];delete V.snap[id];delete V.mode[id];V.newIds.delete(id);V.tabs=V.tabs.filter(x=>x!=id);
+function closeTab(id=V.cur){btStopCard();const was=id==V.cur;if(was)stopRun();else if(RS[id])RS[id].run=false;delete RS[id];delete V.snap[id];delete V.mode[id];V.newIds.delete(id);V.tabs=V.tabs.filter(x=>x!=id);
   if(was){V.cur=V.tabs.at(-1)||null;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false}save(id);if(was)enter();tabs();draw()}
 function defImgBlob(){const c=document.createElement('canvas');c.width=1000;c.height=520;const x=c.getContext('2d');x.fillStyle='#1c2024';x.fillRect(0,0,1000,520);
   const L=50,Rr=960,T=70,B=450,nf=15,fx=f=>L+f*(Rr-L)/nf;x.strokeStyle='#6b747d';
@@ -691,6 +691,7 @@ const BT=(()=>{
   return{STY,SOUNDS,parseProg,transpose,start,stop,setMix,vols,norm,playing:()=>playing,key:()=>key,resetBv:()=>{bv=null},live:p=>{if(cfg)Object.assign(cfg,p)},bpm:()=>cfg?cfg.bpm:0,setUi:f=>{uiCb=f},
     sub:f=>{subs.add(f);return()=>subs.delete(f)}}
 })();
+function btStopCard(){if(BT.playing()&&BT.key()!=='dlg')BT.stop();MINI&&MINI.mp&&MINI.mp.stop()}
 let BTMIN=null;const BTROWS=new Set();
 const btCfg=(c,a)=>{const i=ROOTS.indexOf(c&&c.rootSel),j=ROOTS.indexOf(a.root||'');if(i<0||j<0)return a;const n=((i-j)%12+12)%12;return n?{...a,chords:BT.transpose(a.chords,n)}:a};
 const btChords=(c,a)=>btCfg(c,a).chords.replace(/\s*\n\s*/g,' | ').replace(/\s*\|\s*/g,' | ').replace(/\s+/g,' ').trim();
@@ -717,10 +718,10 @@ function btRow(c,a,i,mp){
   return row}
 function btDlg(o={}){
   const d=$('#md');d.innerHTML='';d.classList.remove('wide');const c=o.card||null,P=o.preset||null,SY=BT.STY,st=S.set,K=o.keep||null;let keep=false;
-  const base=P||st.btDef||{style:'jazz',bpm:SY.jazz.bpm,chords:SY.jazz.t};
+  const base=P||st.btLast||{style:'jazz',bpm:SY.jazz.bpm,chords:SY.jazz.t};
   const cfg=K?K.cfg:BT.norm({style:base.style,bpm:base.bpm,inst:base.inst||'',bass:base.bass||'',kit:base.kit||'',chords:base.chords,root:base.root||''});
   const sel=(map,key)=>{const s=h('select',{style:'width:100%;min-width:0;padding-left:6px;padding-right:2px',onchange:e=>{cfg[key]=e.target.value}},...Object.entries(map).map(([k,v])=>h('option',{value:k},v)));s.value=cfg[key];return s};
-  const nameIn=h('input',{value:K?K.name:(P?P.name:''),placeholder:'Name of the backing track',style:'width:100%'}),
+  const nameIn=h('input',{value:K?K.name:(P?P.name:((st.btLast&&st.btLast.name)||'')),placeholder:'Name of the backing track',style:'width:100%'}),
     bpmV=h('span',{cls:'mut',style:'min-width:28px;text-align:right;font-size:13px',title:'Tempo (BPM) — can be changed while playing'},cfg.bpm),bpmR=h('input',{type:'range',min:'50',max:'220',value:String(cfg.bpm),title:'Tempo',style:'flex:1;min-width:0',oninput:e=>{cfg.bpm=+e.target.value;bpmV.textContent=cfg.bpm}}),
     ta=h('textarea',{spellcheck:'false',style:'width:100%;box-sizing:border-box;min-height:62px;font-family:ui-monospace,Consolas,monospace'}),err=h('div',{style:'color:var(--err);font-size:12px'}),
     grid=h('div',{cls:'btg btg-s'}),beat=h('div',{cls:'mut',style:'font-size:12px;min-height:16px;margin:4px 0'}),trV=h('span',{cls:'mut',style:'min-width:24px;text-align:center;font-size:13px'},K?((K.tr>0?'+':'')+K.tr):'0');
@@ -739,7 +740,6 @@ function btDlg(o={}){
   const ib=(i,t,f)=>h('button',{cls:'tb',style:'width:34px;height:34px',title:t,onclick:f},ic(i,20));
   const saveGenB=ib('save','Save these settings as a preset (same name = overwrite)',()=>{const nm=nameIn.value.trim()||(SY[cfg.style].label+' '+cfg.bpm),list=st.btp||(st.btp=[]),it={id:uid(),name:nm,...snap()},k=list.findIndex(x=>x.name===nm);if(k>=0){it.id=list[k].id;list[k]=it}else list.push(it);save();fillGen(it.id)}),
     delGenB=ib('delete','Delete the selected preset',()=>{const id=genSel.value;if(!id)return;st.btp=(st.btp||[]).filter(x=>x.id!==id);save();fillGen()}),
-    defB=ib('star','Save these settings as the default for new backing tracks',()=>{st.btDef=snap();save();defB.classList.add('g');setTimeout(()=>defB.classList.remove('g'),900)}),
     minB=ib('expand_more','Minimize — the backing track keeps playing',()=>{keep=true;BTMIN={o:{card:c,preset:P},cfg,name:nameIn.value,tr};d.close()});
   const shift=n=>{ta.value=BT.transpose(ta.value,n);tr+=n;trV.textContent=(tr>0?'+':'')+tr;render()};
   const mine=()=>BT.playing()&&BT.key()==='dlg';
@@ -755,7 +755,7 @@ function btDlg(o={}){
     save();d.close();draw()};
   const saveB=h('button',{cls:'g',onclick:saveIt,title:c?'':'Open a card first to save the backing track into it'},ic('save',18),P?'Save':'Save to card');if(!c&&!P)saveB.setAttribute('disabled','');
   const lab=(t,el,sty)=>h('div',{style:sty||'min-width:0'},h('div',{cls:'mut',style:'font-size:11px'},t),el);
-  d.append(h('div',{style:'display:flex;gap:2px;align-items:center;margin:0 0 8px'},genSel,saveGenB,delGenB,defB,minB),nameIn,
+  d.append(h('div',{style:'display:flex;gap:2px;align-items:center;margin:30px 0 8px'},genSel,saveGenB,delGenB,minB),nameIn,
     h('div',{style:'display:flex;gap:8px;align-items:flex-end;margin:8px 0 6px'},lab('Style',styleSel,'flex:1 1 auto;min-width:0'),lab('Root',rootSel,'flex:0 0 70px')),
     h('div',{style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px'},lab('Keys',keysSel),lab('Bass',bassSel),lab('Drums',kitSel)),
     ta,err,
@@ -763,7 +763,7 @@ function btDlg(o={}){
     grid,beat,
     h('div',{style:'display:flex;gap:8px;margin:2px 0 0',title:'Volume — shared by all backing tracks'},slider('Master','master'),slider('Drums','d'),slider('Bass','b'),slider('Keys','k')),
     h('div',{cls:'row',style:'margin-top:10px'},saveB,h('button',{onclick:()=>d.close()},'Close')));
-  d.onclose=()=>{document.removeEventListener('keydown',kd,true);un();BT.setUi(null);d.onclose=null;if(!keep){BT.stop();BTMIN=null}};
+  d.onclose=()=>{document.removeEventListener('keydown',kd,true);un();BT.setUi(null);d.onclose=null;if(!P){st.btLast={...snap(),name:nameIn.value};save()}if(!keep){BT.stop();BTMIN=null}};
   render();d.showModal()}
 const BT_ROOTS=ROOTS;
 function glMini(){
@@ -1124,7 +1124,7 @@ function trainPanel(c){
       h('span',{id:'bd',cls:'bd'+(M.anim?'':' off'),title:M.flat?'Equal beats (no accent) — click: accent on the first beat, right-click: animation on/off':'Accent on the first beat — click: equal beats, right-click: animation on/off',onclick:()=>{M.flat=!M.flat;S.set.flat=M.flat;save();const b=$('#bd');b.title=M.flat?'Equal beats (no accent) — click: accent on the first beat, right-click: animation on/off':'Accent on the first beat — click: equal beats, right-click: animation on/off';b.replaceChildren(ic(M.flat?'radio_button_checked':'radio_button_unchecked',22))},oncontextmenu:e=>{e.preventDefault();M.anim=!M.anim;$('#bd').classList.toggle('off',!M.anim)}},ic(M.flat?'radio_button_checked':'radio_button_unchecked',22))),
     );
   const fin2=h('div',{cls:'row',style:'margin:0'},h('button',{cls:'g',style:'flex:1',onclick:()=>finish(true)},ic('check',20),'Done'),h('button',{cls:'d',style:'flex:1',onclick:()=>finish(false)},ic('replay',20),'Again'));
-  return [info,dicePanel(c),h('div',{id:'pl'},...parts,h('div',{cls:'row',style:'justify-content:center;margin:2px 0'},h('button',{cls:'tb',title:'Add part',onclick:()=>{c.parts.push({name:'',min:1,met:true,loop:false,el:0,bpm:(c.parts.at(-1)||{}).bpm||c.tempo});save();draw()}},ic('add',22)),h('button',{cls:'tb',title:'Save parts as preset',onclick:()=>savePreset(c)},ic('bookmark_add',22)),h('button',{cls:'tb',title:'Load preset',onclick:()=>presets(c)},ic('list',22)))),...auds,c.auds.length&&mp.bar,c.auds.some(x=>x.kind=='bt')&&btBar(),ctl,...(V.mode[c.id]=='edit'?[]:[fin2])]}
+  return [info,dicePanel(c),h('div',{id:'pl'},...parts,h('div',{cls:'row',style:'justify-content:center;margin:2px 0'},h('button',{cls:'tb',title:'Add part',onclick:()=>{c.parts.push({name:'',min:1,met:true,loop:false,el:0,bpm:(c.parts.at(-1)||{}).bpm||c.tempo});save();draw()}},ic('add',22)),h('button',{cls:'tb',title:'Save parts as preset',onclick:()=>savePreset(c)},ic('bookmark_add',22)),h('button',{cls:'tb',title:'Load preset',onclick:()=>presets(c)},ic('list',22)))),...auds,c.auds.some(x=>x.kind!='bt')&&mp.bar,c.auds.some(x=>x.kind=='bt')&&btBar(),ctl,...(V.mode[c.id]=='edit'?[]:[fin2])]}
 function editPanel(c){
   const mb=(k,t)=>{const I=pkInfo(c,k),sel=c[I.sel],n=I.get().length;return h('button',{cls:'mb',onclick:()=>pickDlg(c,k,draw)},h('span',{cls:sel?'':'mut'},sel?t+': ':t,sel?h('b',{style:'color:var(--pri);font-weight:400'},sel):null),h('span',{cls:'mut',style:'margin-left:auto;font-size:12px;padding-right:6px'},n?n+' ✓':''),ic('more_vert',18))};
   const nxt=()=>{const a=algoOf(c),nd=nfreq(a.add,c.freq);return 'Done → next review in '+ivl(a,c.freq)+' day(s), then step '+nd+' · Again → tomorrow, step '+nfreq(a.sub,c.freq)},hint=h('div',{cls:'mut',style:'font-size:12px;margin:-2px 4px 6px'},nxt());
