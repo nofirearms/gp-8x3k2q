@@ -158,7 +158,7 @@ speed:'M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-
 unfold_more:'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z',
 smartphone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'});
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.27.0',BUILD='2026-12-12';
+const VERSION='1.27.1',BUILD='2026-12-12';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -386,11 +386,11 @@ function thumb(im){const cv=h('canvas',{style:'width:100%;border-radius:12px;dis
     if(hit&&hit.complete&&hit.naturalWidth){paint(hit);return}const i=new Image();i.onload=()=>{THC.set(im.id,i);if(THC.size>80)THC.delete(THC.keys().next().value);paint(i)};i.onerror=()=>res();mUrl(im.id).then(u=>{if(u)i.src=u;else res()})});return cv}
 /* --- statistics are only ever merged (per-day maximum), never overwritten --- */
 function mergeHist(a,b){const o={};for(const src of [a||{},b||{}])for(const k in src){const x=src[k],y=o[k];if(!y)o[k]=Object.assign({},x);else{y.sec=Math.max(y.sec||0,x.sec||0);y.plays=Math.max(y.plays||0,x.plays||0);if((x.at||0)>(y.at||0))y.at=x.at}}return o}
-function mergeLegacy(a,b){if(!a)return b||null;if(!b)return a;const o=Object.assign({},a,b);o.hist={};for(const k of new Set([...Object.keys(a.hist||{}),...Object.keys(b.hist||{})]))o.hist[k]=mergeHist((a.hist||{})[k],(b.hist||{})[k]);
+function mergeLegacy(a,b){if(!a)return b||null;if(!b)return a;const ea=a.epoch||0,eb=b.epoch||0;if(ea>eb)return a;if(eb>ea)return b;const o=Object.assign({},a,b);o.hist={};for(const k of new Set([...Object.keys(a.hist||{}),...Object.keys(b.hist||{})]))o.hist[k]=mergeHist((a.hist||{})[k],(b.hist||{})[k]);
   o.delReps={};for(const k of new Set([...Object.keys(a.delReps||{}),...Object.keys(b.delReps||{})]))o.delReps[k]=Math.max((a.delReps||{})[k]||0,(b.delReps||{})[k]||0);return o}
 function statsMerge(c,o){c.hist=mergeHist(c.hist,o.hist);c.count=Math.max(c.count||0,o.count||0);c.total=Math.max(c.total||0,o.total||0);c.time=Math.max(c.time||0,o.time||0)}
 function statTotals(){let sec=0,reps=0;S.cards.forEach(c=>{sec+=c.total||0;reps+=c.count||0});const L=S.legacy||{};Object.entries(L.hist||{}).forEach(([k,m])=>{if(k.startsWith('del:'))Object.values(m).forEach(x=>sec+=x.sec||0)});Object.values(L.delReps||{}).forEach(n=>reps+=n);return {sec,reps}}
-function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{},live=new Set(S.cards.map(c=>c.id));return Object.entries(hh).filter(([k])=>k.startsWith('del:')?(!ids&&k.startsWith('del:'+deck+':')&&!live.has(k.slice(k.lastIndexOf(':')+1))):(!ids||ids.includes(k))).map(([,v])=>v)}
+function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{},live=new Set(S.cards.map(c=>c.id));return Object.entries(hh).filter(([k])=>k.startsWith('del:')?(!ids&&k.startsWith('del:'+deck+':')&&!live.has(k.slice(k.lastIndexOf(':')+1))):(ids&&ids.includes(k))).map(([,v])=>v)}
 function archiveHist(cs){S.legacy=S.legacy||{hist:{}};const L=S.legacy;L.hist=L.hist||{};L.delReps=L.delReps||{};
   cs.forEach(c=>{const m={};let any=false;for(const k in (c.hist||{})){const x=c.hist[k];if(x.sec>0||x.plays>0){m[k]={sec:x.sec,plays:x.plays};any=true}}const key='del:'+c.deck+':'+c.id;if(L.hist[key]){L.hist[key]=mergeHist(L.hist[key],m);return}if(any)L.hist[key]=m;L.delReps[c.deck]=(L.delReps[c.deck]||0)+(c.count||0)})}
 function cardInfo(c){const fo=S.folders.find(f=>f.id==c.folder),dk=S.decks.find(k=>k.id==c.deck),im=c.imgs&&c.imgs[0],tags=[c.rootSel,c.scaleSel,c.modeSel].filter(Boolean).join(' · '),kv=(l,v)=>[h('span',{cls:'mut'},l),h('b',{},v)];
@@ -974,6 +974,13 @@ async function exportAll(){toast('Preparing export…');const EXT={'image/png':'
   const data={app:'guitar-practice',format:2,exported:Date.now(),decks:[],folders:S.folders,presets:S.presets||[],algos:S.algos,legacy:S.legacy,deck:S.deck,cards:[]};
   try{for(const k0 of S.decks){const kk=JSON.parse(JSON.stringify(k0));for(const a of kk.alib||[])a.id=await nameOf(a.id);kk.alib=(kk.alib||[]).filter(x=>x.id);data.decks.push(kk)}for(const c of S.cards){const k=JSON.parse(JSON.stringify(c));for(const im of k.imgs||[])if(!im.vid)im.id=await nameOf(im.id);for(const a of k.auds||[])if(a.kind!='bt')a.id=await nameOf(a.id);k.imgs=(k.imgs||[]).filter(x=>x.id||x.vid);k.auds=(k.auds||[]).filter(x=>x.id);data.cards.push(k)}
     ents.unshift({name:'data.json',blob:new Blob([JSON.stringify(data)],{type:'application/json'})});await saveFile('guitar-practice-backup-'+today()+'.zip',await zipBuild(ents),m=>toast(m))}catch(e){toast('Export failed: '+(e&&e.message||e))}}
+async function statsRecalc(){
+  const lines=()=>S.decks.map(k=>{let sec=0,reps=0;S.cards.filter(c=>c.deck==k.id).forEach(c=>{sec+=c.total||0;reps+=c.count||0});legacyFor(null,k.id).forEach(m=>Object.values(m).forEach(x=>sec+=x.sec||0));reps+=((S.legacy||{}).delReps||{})[k.id]||0;return k.name+': '+hms(sec)+' / '+reps});
+  const before=lines();
+  if(!await ask('Recalculate all statistics from the cards that exist now? Totals of each card are rebuilt from its daily history; the history of deleted cards and all old leftovers are discarded. This cannot be undone. Now (time / repetitions) — '+before.join(' | ')))return;
+  S.cards.forEach(c=>{const hh={};for(const k in (c.hist||{})){const x=c.hist[k];if((x.sec||0)>0||(x.plays||0)>0)hh[k]=x}c.hist=hh;const v=Object.values(hh);if(v.length){c.total=v.reduce((a,x)=>a+(x.sec||0),0);c.count=v.reduce((a,x)=>a+(x.plays||0),0)}});
+  S.legacy={hist:{},delReps:{},epoch:Date.now()};
+  scanAll=true;await flush();draw();toast('Statistics recalculated. Now: '+lines().join(' | '))}
 async function statsRestore(file){let d;
   try{if(/\.zip$/i.test(file.name)){const z=await zipRead(file),jb=await z.get('data.json');if(!jb)throw new Error('no data.json');d=JSON.parse(await jb.text())}else d=JSON.parse(await file.text())}catch(e){toast('Could not read this file ('+(e&&e.message||e)+')');return}
   if(!d||d.app!='guitar-practice'||!Array.isArray(d.cards)){toast('Not a Guitar practice export');return}
@@ -1036,7 +1043,7 @@ function settings(){const d=$('#md');d.innerHTML='';const st=S.set,impIn=h('inpu
       h('div',{cls:'mut',style:'font-size:12px;margin:10px 0 0 4px'},'Hotkeys are ignored while you type in a text field.')],
     data:()=>[
       fld('OneDrive sync',syCtl()),
-      fld('Backup / transfer',h('div',{cls:'row',style:'margin:0'},h('button',{onclick:exportAll},ic('download',18),'Export data'),h('button',{onclick:()=>impIn.click()},'Import…'),impIn,h('button',{title:'Merge only the training history from an older backup',onclick:()=>stIn.click()},'Restore statistics…'),stIn)),
+      fld('Backup / transfer',h('div',{cls:'row',style:'margin:0'},h('button',{onclick:exportAll},ic('download',18),'Export data'),h('button',{onclick:()=>impIn.click()},'Import…'),impIn,h('button',{title:'Merge only the training history from an older backup',onclick:()=>stIn.click()},'Restore statistics…'),stIn,h('button',{title:'Rebuild all statistics from the current cards only',onclick:statsRecalc},'Recalculate statistics…'))),
       fld('Clear database',h('button',{onclick:wipeDlg},ic('delete',18),'Delete all data…'))]};
   if(!pages[window.setTab])window.setTab='appearance';
   const tabsEl=h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px'},...TABS.map(([id,l])=>h('button',{cls:'chip'+(id==window.setTab?' on':''),style:'padding:6px 14px',onclick:()=>{window.setTab=id;settings()}},l)));
