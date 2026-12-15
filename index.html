@@ -22,7 +22,7 @@ button.g{background:var(--tone);color:var(--pri)}button.d{color:var(--err)}.mut{
 .box{background:var(--s2);border-radius:20px;padding:14px}.box h2{margin:0;font-size:20px;color:var(--pri);font-weight:500}.box b{color:var(--pri);font-weight:400}
 .pr{background:var(--s2);border-radius:16px;padding:8px 12px}.pr.on{background:var(--s3);box-shadow:inset 0 0 0 2px var(--pri)}
 .pn{display:flex;justify-content:space-between;align-items:center;min-height:32px}.pc{display:flex;gap:4px;align-items:center;justify-content:flex-end}
-.ar{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 14px;background:var(--s2);border-radius:14px;cursor:pointer}.ar.on{background:var(--s3)}
+.ar{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 14px;background:var(--s2);border-radius:14px;cursor:pointer}.ar.on{background:var(--s3)}.ar>span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.ar>.k,.ar>#x{flex:none}
 audio{width:100%;height:40px}input[type=range]{accent-color:var(--pri);background:none;padding:0}
 #mainc{display:flex;flex-direction:column;min-width:0;min-height:0}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;min-height:0}
@@ -158,7 +158,7 @@ speed:'M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-
 unfold_more:'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z',
 smartphone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'});
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.27.1',BUILD='2026-12-12';
+const VERSION='1.28.0',BUILD='2026-12-15';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -290,6 +290,11 @@ function leave(){metStop();MINI&&MINI.mp&&MINI.mp.stop();BT.stop()}
 function enter(){const c=cur();if(!c)return;M.sub=c.sub||1;if(R.run){const p=c.parts[R.pi];if(p){M.bpm=p.bpm;if(p.met)metStart(M.bpm)}}else if(c.parts[0])M.bpm=c.parts[0].bpm||c.tempo||120}
 const dayDiff=d=>Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(today()+'T00:00:00Z'))/864e5),inDays=d=>{const n=dayDiff(d);return n<=0?'today':'in '+n+(n==1?' day':' days')};
 const rel=ts=>{if(!ts)return 'never';const a=dkey(ts),n=Math.round((Date.parse(today()+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);return (n<=0?'today':n==1?'yesterday':n+' days ago')+' ('+a+')'};
+/* Statistics live on three independent levels: the card (c.hist), the folder (f.hist, every folder up the tree gets it) and the deck (dk.hist).
+   Moving or deleting a card/folder never changes the numbers of the other levels. */
+function statAdd(c,sec,plays,added){const k=today(),bump=o=>{const hh=o.hist||(o.hist={}),x=hh[k]||(hh[k]={sec:0,plays:0,added:0});x.sec+=sec||0;x.plays+=plays||0;x.added=(x.added||0)+(added||0);if(plays)x.at=Date.now()};
+  const dk=(S.decks||[]).find(d=>d.id==c.deck);if(dk)bump(dk);
+  let f=S.folders.find(x=>x.id==c.folder);const seen=new Set();while(f&&!seen.has(f.id)){seen.add(f.id);bump(f);f=S.folders.find(x=>x.id==f.p)}}
 function hist(c){c.hist=c.hist||{};const k=today();return c.hist[k]||(c.hist[k]={sec:0,plays:0})}
 function pzUpd(){const pz=$('#pz');if(!pz)return;const any=!!(V.paused||V.tabs.some(id=>RS[id]&&RS[id].run)||(V.cur&&V.mode[V.cur]!='edit'));pz.style.display=any?'':'none';const k=V.paused?'play_arrow':'pause';if(pz.dataset.st!=k){pz.dataset.st=k;pz.replaceChildren(ic(k,18))}pz.classList.toggle('g',!!V.paused);pz.title=V.paused?'Resume all timers':'Pause all timers'}
 function upd(){const c=cur();pzUpd();if(!c)return;c.parts.forEach((p,i)=>{const e=$('#pe'+i);if(e){e.textContent=mmss(Math.max(0,dur(p)-p.el))+' · ';e.closest('.pr').classList.toggle('on',R.run&&R.pi==i)}const pb=$('#pb'+i);if(pb){const st0=R.run&&R.pi==i?'stop':'play_arrow';if(pb.dataset.st!=st0){pb.dataset.st=st0;pb.replaceChildren(ic(st0,20))}}});
@@ -303,22 +308,22 @@ let tc=0,lastT=Date.now();
 TK.start(()=>{const now=Date.now();let dt=(now-lastT)/1000;lastT=now;if(dt>120)dt=1;
   V.tabs.forEach(id=>{const c=S.cards.find(x=>x.id==id);if(!c)return;const st=rs(id);st.acc=(st.acc||0)+dt;const n=Math.floor(st.acc);if(n<1)return;st.acc-=n;
     const p=st.run?c.parts[st.pi]:null;let count=false;
-    if(p){count=true;p.el+=n;if(p.el>=dur(p)){if(p.loop)p.el=0;else if(st.pi+1<c.parts.length){chime('part');if(id==V.cur)playPart(st.pi+1);else{st.pi++;c.parts[st.pi].el=0}}else{st.run=false;st.pi=-1;chime('end');if(id==V.cur)metStop()}}}
+    if(p){count=true;p.el+=n;if(p.el>=dur(p)){if(p.loop){p.el=0;chime('part')}else if(st.pi+1<c.parts.length){chime('part');if(id==V.cur)playPart(st.pi+1);else{st.pi++;c.parts[st.pi].el=0}}else{st.run=false;st.pi=-1;chime('end');if(id==V.cur)metStop()}}}
     else if(id==V.cur&&!V.paused&&V.mode[id]!='edit')count=true;
-    if(count){c.time+=n;c.total+=n;hist(c).sec+=n}});
+    if(count){c.time+=n;c.total+=n;hist(c).sec+=n;statAdd(c,n,0,0)}});
   upd();if(++tc%30==0)save()},1000);
-function finish(ok){const c=cur();stopRun();btStopCard();if(isInfoCard(c)){V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);closeTab();return}c.count++;hist(c).plays++;hist(c).at=c.last=Date.now();
+function finish(ok){const c=cur();stopRun();btStopCard();if(isInfoCard(c)){V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);closeTab();return}c.count++;hist(c).plays++;hist(c).at=c.last=Date.now();statAdd(c,0,1,0);
   const a=algoOf(c);
   if(!ok){c.freq=nfreq(a.sub,c.freq);c.due=addDays(1)}
   else{c.due=addDays(ivl(a,c.freq));c.freq=nfreq(a.add,c.freq)}
-  archDue([c]);V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);toast('Next review: '+c.due);closeTab()}
+  archDue([c]);V.snap[c.id]=snapOf(c);if(V.newIds.has(c.id))statAdd(c,0,0,1);V.newIds.delete(c.id);toast('Next review: '+c.due);closeTab()}
 
 /* tabs */
 function closePv(){$('#pv').classList.remove('open');$('#psc').classList.remove('open')}
 function switchTo(id,noplay){V.lp=false;closePv();leave();V.cur=id;V.ci=0;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false;RS[id]={pi:-1,run:false};const c=cur();if(c){c.time=0;c.parts.forEach(p=>p.el=0);M.bpm=(c.parts[0]&&c.parts[0].bpm)||c.tempo||120;M.sub=c.sub||1}tabs();draw();
   if(c&&!noplay&&c.parts.length){const go=()=>playPart(0);c.message?alertBox(c.message,go):go()}}
 function showTab(id){V.lp=false;closePv();if(V.cur==id){draw();return}leave();V.cur=id;V.ci=0;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false;enter();tabs();draw()}
-function commit(){const c=cur();V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);toast('Saved');closeTab()}
+function commit(){const c=cur();V.snap[c.id]=snapOf(c);if(V.newIds.has(c.id)&&!isInfoCard(c))statAdd(c,0,0,1);V.newIds.delete(c.id);toast('Saved');closeTab()}
 async function closeCard(id=V.cur){if(dirty(id)&&!await ask('Discard unsaved changes?'))return;
   if(V.newIds.has(id))S.cards=S.cards.filter(c=>c.id!=id);else if(dirty(id))revert(id);closeTab(id)}
 function tabs(){const t=$('#top');t.innerHTML='';t.append(h('button',{cls:'chip'+(V.cur?'':' on'),onclick:lib},ic('menu',18),'Library'));V.tabs.forEach(id=>{const c=S.cards.find(x=>x.id==id);if(c)t.append(h('button',{cls:'chip'+(id==V.cur?' on':''),onclick:()=>showTab(id)},c.name||'Untitled',h('span',{cls:'tx',title:'Close card',onclick:e=>{e.stopPropagation();closeCard(id)}},ic('close',14))))});
@@ -331,9 +336,9 @@ function defImgBlob(){const c=document.createElement('canvas');c.width=1000;c.he
   for(let f=0;f<=nf;f++){x.lineWidth=f?2:6;x.beginPath();x.moveTo(fx(f),T);x.lineTo(fx(f),B);x.stroke()}
   x.fillStyle='#39424a';[3,5,7,9,15].forEach(f=>{x.beginPath();x.arc((fx(f-1)+fx(f))/2,(T+B)/2,11,0,7);x.fill()});[.3,.7].forEach(k=>{x.beginPath();x.arc((fx(11)+fx(12))/2,T+(B-T)*k,11,0,7);x.fill()});
   x.fillStyle='#8b929a';x.font='16px sans-serif';x.textAlign='center';for(let f=1;f<=nf;f++)x.fillText(f,(fx(f-1)+fx(f))/2,B+34);return new Promise(r=>c.toBlob(r,'image/png'))}
-async function newCard(o={}){if(o instanceof Event)o={};const fo0=S.folders.find(f=>f.id==(o.folder!==undefined?o.folder:selF));const c=Object.assign({id:uid(),name:(fo0&&fo0.cardName)||'',folder:selF,deck:S.deck,tempo:120,sub:1,roots:[],scales:[],modes:[],rootsC:[],scalesC:[],modesC:{},rootSel:'',scaleSel:'',modeSel:'',degrees:[],strings:[],strokes:[],state:'Active',algo:(fo0&&fo0.algo)||'fibonacci',freq:(fo0&&fo0.startFreq!=null)?fo0.startFreq:2,score:0,comment:'',message:'',imgs:o.imgs||[{id:await mAdd(await defImgBlob()),strokes:[],def:true}],auds:[],parts:(()=>{const pr=fo0&&S.presets.find(x=>x.id==fo0.preset);return pr?pr.parts.map(p=>({...p,el:0,bpm:p.bpm||120})):[]})(),due:today(),count:0,last:null,created:Date.now(),time:0,total:0,hist:{}},o);
+async function newCard(o={}){if(o instanceof Event)o={};const fo0=S.folders.find(f=>f.id==(o.folder!==undefined?o.folder:selF));const c=Object.assign({id:uid(),name:(fo0&&fo0.cardName)||'',tags:((fo0&&fo0.cardTag)||'').split(',').map(x=>x.trim()).filter((x,i,a)=>x&&a.findIndex(y=>y.toLowerCase()==x.toLowerCase())==i),folder:selF,deck:S.deck,tempo:120,sub:1,roots:[],scales:[],modes:[],rootsC:[],scalesC:[],modesC:{},rootSel:'',scaleSel:'',modeSel:'',degrees:[],strings:[],strokes:[],state:'Active',algo:(fo0&&fo0.algo)||'fibonacci',freq:(fo0&&fo0.startFreq!=null)?fo0.startFreq:2,score:0,comment:'',message:'',imgs:o.imgs||[{id:await mAdd(await defImgBlob()),strokes:[],def:true}],auds:[],parts:(()=>{const pr=fo0&&S.presets.find(x=>x.id==fo0.preset);return pr?pr.parts.map(p=>({...p,el:0,bpm:p.bpm||120})):[]})(),due:today(),count:0,last:null,created:Date.now(),time:0,total:0,hist:{}},o);
   S.cards.push(c);V.tabs.push(c.id);V.mode[c.id]='edit';V.newIds.add(c.id);V.snap[c.id]=snapOf(c);switchTo(c.id,true)}
-function dupCard(id){const s0=S.cards.find(c=>c.id==id);if(!s0)return;const c=JSON.parse(JSON.stringify(s0));Object.assign(c,{id:uid(),name:(s0.name||'Untitled')+' (copy)',created:Date.now(),due:today(),count:0,last:null,time:0,total:0,hist:{}});{const fo=S.folders.find(f=>f.id==c.folder);c.algo=(fo&&fo.algo)||'fibonacci';c.freq=(fo&&fo.startFreq!=null)?fo.startFreq:2}c.parts.forEach(p=>p.el=0);S.cards.push(c);save();toast('Card duplicated');if(!V.cur)draw()}
+function dupCard(id){const s0=S.cards.find(c=>c.id==id);if(!s0)return;const c=JSON.parse(JSON.stringify(s0));Object.assign(c,{id:uid(),name:(s0.name||'Untitled')+' (copy)',created:Date.now(),due:today(),count:0,last:null,time:0,total:0,hist:{}});{const fo=S.folders.find(f=>f.id==c.folder);c.algo=(fo&&fo.algo)||'fibonacci';c.freq=(fo&&fo.startFreq!=null)?fo.startFreq:2}c.parts.forEach(p=>p.el=0);S.cards.push(c);if(!isInfoCard(c))statAdd(c,0,0,1);save();toast('Card duplicated');if(!V.cur)draw()}
 
 /* library */
 function lib(){if(!V.cur)return;leave();V.cur=null;tabs();draw()}
@@ -385,10 +390,22 @@ function thumb(im){const cv=h('canvas',{style:'width:100%;border-radius:12px;dis
   cv._ready=new Promise(res=>{const paint=i=>{const W=340,H=Math.round(W*i.naturalHeight/i.naturalWidth);cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(i,0,0,W,H);x.lineCap=x.lineJoin='round';(im.strokes||[]).forEach(st=>{x.globalAlpha=st.a||1;x.strokeStyle=st.c;x.lineWidth=(st.w||3)*W/700;x.beginPath();st.p.forEach((q,j)=>j?x.lineTo(q[0]*W,q[1]*H):x.moveTo(q[0]*W,q[1]*H));x.stroke()});res()},hit=THC.get(im.id);
     if(hit&&hit.complete&&hit.naturalWidth){paint(hit);return}const i=new Image();i.onload=()=>{THC.set(im.id,i);if(THC.size>80)THC.delete(THC.keys().next().value);paint(i)};i.onerror=()=>res();mUrl(im.id).then(u=>{if(u)i.src=u;else res()})});return cv}
 /* --- statistics are only ever merged (per-day maximum), never overwritten --- */
-function mergeHist(a,b){const o={};for(const src of [a||{},b||{}])for(const k in src){const x=src[k],y=o[k];if(!y)o[k]=Object.assign({},x);else{y.sec=Math.max(y.sec||0,x.sec||0);y.plays=Math.max(y.plays||0,x.plays||0);if((x.at||0)>(y.at||0))y.at=x.at}}return o}
+function mergeHist(a,b){const o={};for(const src of [a||{},b||{}])for(const k in src){const x=src[k],y=o[k];if(!y)o[k]=Object.assign({},x);else{y.sec=Math.max(y.sec||0,x.sec||0);y.plays=Math.max(y.plays||0,x.plays||0);y.added=Math.max(y.added||0,x.added||0);if((x.at||0)>(y.at||0))y.at=x.at}}return o}
 function mergeLegacy(a,b){if(!a)return b||null;if(!b)return a;const ea=a.epoch||0,eb=b.epoch||0;if(ea>eb)return a;if(eb>ea)return b;const o=Object.assign({},a,b);o.hist={};for(const k of new Set([...Object.keys(a.hist||{}),...Object.keys(b.hist||{})]))o.hist[k]=mergeHist((a.hist||{})[k],(b.hist||{})[k]);
   o.delReps={};for(const k of new Set([...Object.keys(a.delReps||{}),...Object.keys(b.delReps||{})]))o.delReps[k]=Math.max((a.delReps||{})[k]||0,(b.delReps||{})[k]||0);return o}
 function statsMerge(c,o){c.hist=mergeHist(c.hist,o.hist);c.count=Math.max(c.count||0,o.count||0);c.total=Math.max(c.total||0,o.total||0);c.time=Math.max(c.time||0,o.time||0)}
+function statsMigrate(){
+  const need=S.decks.some(k=>!k.hist)||S.folders.some(f=>!f.hist);if(!need)return;
+  const fm=new Map(S.folders.map(f=>[f.id,f])),addTo=(o,c)=>{const hh=o.hist,tot=Object.values(c.hist||{}).reduce((a,x)=>[a[0]+(x.sec||0),a[1]+(x.plays||0)],[0,0]);
+    for(const k in c.hist||{}){const x=c.hist[k],y=hh[k]||(hh[k]={sec:0,plays:0,added:0});y.sec+=x.sec||0;y.plays+=x.plays||0;if((x.at||0)>(y.at||0))y.at=x.at}
+    o.base.sec+=Math.max(0,(c.total||0)-tot[0]);o.base.reps+=Math.max(0,(c.count||0)-tot[1]);
+    if(!isInfoCard(c)){const k=dkey(c.created||0),y=hh[k]||(hh[k]={sec:0,plays:0,added:0});y.added=(y.added||0)+1}};
+  const inc=new Map();S.decks.forEach(k=>{if(!k.hist){k.hist={};k.base={sec:0,reps:0};inc.set(k.id,k)}});
+  S.folders.forEach(f=>{if(!f.hist){f.hist={};f.base={sec:0,reps:0};inc.set(f.id,f)}});
+  S.cards.forEach(c=>{const dk=inc.get(c.deck);if(dk)addTo(dk,c);let f=fm.get(c.folder);const seen=new Set();while(f&&!seen.has(f.id)){seen.add(f.id);if(inc.get(f.id)===f)addTo(f,c);f=fm.get(f.p)}});
+  /* cards deleted earlier are kept in the deck */
+  S.decks.forEach(k=>{if(inc.get(k.id)!==k)return;legacyFor(null,k.id).forEach(m=>{for(const d in m){const x=m[d],y=k.hist[d]||(k.hist[d]={sec:0,plays:0,added:0});y.sec+=x.sec||0;y.plays+=x.plays||0}});
+    const extra=((S.legacy||{}).delReps||{})[k.id]||0,pl=legacyFor(null,k.id).reduce((a,m)=>a+Object.values(m).reduce((b,x)=>b+(x.plays||0),0),0);k.base.reps+=Math.max(0,extra-pl)})}
 function statTotals(){let sec=0,reps=0;S.cards.forEach(c=>{sec+=c.total||0;reps+=c.count||0});const L=S.legacy||{};Object.entries(L.hist||{}).forEach(([k,m])=>{if(k.startsWith('del:'))Object.values(m).forEach(x=>sec+=x.sec||0)});Object.values(L.delReps||{}).forEach(n=>reps+=n);return {sec,reps}}
 function legacyFor(ids,deck){const hh=(S.legacy&&S.legacy.hist)||{},live=new Set(S.cards.map(c=>c.id));return Object.entries(hh).filter(([k])=>k.startsWith('del:')?(!ids&&k.startsWith('del:'+deck+':')&&!live.has(k.slice(k.lastIndexOf(':')+1))):(ids&&ids.includes(k))).map(([,v])=>v)}
 function archiveHist(cs){S.legacy=S.legacy||{hist:{}};const L=S.legacy;L.hist=L.hist||{};L.delReps=L.delReps||{};
@@ -510,16 +527,18 @@ const BT=(()=>{
     club:{label:'Nu jazz — club',bpm:122,kit:'e808',bass:'finger',keys:'wurli',t:'Cm9 | F13 | Bbmaj9 | Ebmaj9\nAm7b5 | D7alt | Gm9 | Gm9'}};
   const HUM={lofi:.024,hiphop:.012,ballad:.012,club:.004};
   const DEG={1:0,2:2,3:4,4:5,5:7,6:9,7:11,8:12,9:14,10:16,11:17,12:19,13:21};
-  /* "b3b79" (degrees) or "Eb Bb D" (notes, each one above the previous) -> semitones above the root */
-  function parseVoicing(str,r){const re=/([#b]?)(1[0-3]|[1-9])|([A-G])([#b]?)/g;let m,out=[],prev=-1;
-    while((m=re.exec(str))){let x;if(m[2]){const d=DEG[+m[2]];if(d==null)return null;x=d+(m[1]==='#'?1:m[1]==='b'?-1:0)}
-      else{x=(((BASE[m[3]]+(m[4]==='#'?1:m[4]==='b'?-1:0)-r)%12)+12)%12;while(x<=prev)x+=12}
-      out.push(x);prev=x}
-    return out.length?[...new Set(out)].sort((a,b)=>a-b):null}
+  /* "b3b79" (degrees) or "Eb Bb D" (notes): voices keep the written order, each one is the nearest above the previous -> semitones above the root */
+  function parseVoicing(str,r){const out=[];let prev=-1;const acc=a=>a==='#'?1:a==='b'?-1:0,
+      add=x=>{x=((x%12)+12)%12;while(x<=prev)x+=12;out.push(x);prev=x};
+    for(const ch of str.split(/[\s,.;]+/).filter(Boolean)){
+      let m=/^([#b]?)(1[0-3])$/.exec(ch);if(m){add(DEG[+m[2]]+acc(m[1]));continue}
+      const re=/([#b]?)(\d)|([A-G])([#b]?)/g;let t;
+      while((t=re.exec(ch))){if(t[2]){const d=DEG[+t[2]];if(d==null)return null;add(d+acc(t[1]))}else add(BASE[t[3]]+acc(t[4])-r)}}
+    return out.length?out:null}
   function parseChord(s){const m=/^([A-G])([#b]?)([^(\/]*)(?:\(([^)]*)\))?(?:\/([A-G])([#b]?))?$/.exec(s);if(!m)return null;
     const pc=(b,a)=>(BASE[b]+(a==='#'?1:a==='b'?-1:0)+12)%12,r=pc(m[1],m[2]),q=m[3],bass=m[5]?pc(m[5],m[6]):r;
-    if(m[4]!=null){const vo=parseVoicing(m[4],r);if(!vo)return null;const has=(...a)=>a.find(x=>vo.includes(x)),hi=vo.filter(x=>x>=13);
-      return{name:s,r,iv:[0,has(3,4)??4,has(7,6,8)??7,has(10,11)??10],ext:hi.length?hi[0]:14,b:bass,vo}}
+    if(m[4]!=null){const vo=parseVoicing(m[4],r);if(!vo)return null;const pcs=vo.map(x=>x%12),has=(...a)=>a.find(x=>pcs.includes(x));
+      return{name:s,r,iv:[0,has(3,4)??4,has(7,6,8)??7,has(10,11)??10],ext:14,b:bass,vo}}
     let iv;
     if(/^(maj|M|Δ)/.test(q))iv=[0,4,7,11];else if(/^(m7b5|ø)/.test(q))iv=[0,3,6,10];else if(/^(dim|o|°)/.test(q))iv=[0,3,6,9];
     else if(/^(m|-)/.test(q))iv=/6/.test(q)&&!/7|9|11|13/.test(q)?[0,3,7,9]:[0,3,7,10];
@@ -701,7 +720,7 @@ const BT=(()=>{
   function stop(quiet){const was=playing;clearInterval(timer);timer=null;playing=false;key=null;uiQ=[];
     if(mg&&was){const t=ctx.currentTime;mg.gain.cancelScheduledValues(t);mg.gain.setValueAtTime(mg.gain.value,t);mg.gain.linearRampToValueAtTime(0,t+.06)}
     uiCb&&uiCb(null);if(was&&!quiet)notify()}
-  return{STY,SOUNDS,parseProg,transpose,start,stop,setMix,vols,norm,playing:()=>playing,key:()=>key,resetBv:()=>{bv=null},live:p=>{if(cfg)Object.assign(cfg,p)},bpm:()=>cfg?cfg.bpm:0,setUi:f=>{uiCb=f},
+  return{STY,SOUNDS,parseProg,transpose,start,stop,setMix,vols,norm,playing:()=>playing,key:()=>key,resetBv:()=>{bv=null},live:p=>{if(cfg)Object.assign(cfg,p)},bpm:()=>cfg?cfg.bpm:0,setUi:f=>{uiCb=f},poke:notify,
     sub:f=>{subs.add(f);return()=>subs.delete(f)}}
 })();
 function btStopCard(){if(BT.playing()&&BT.key()!=='dlg')BT.stop();MINI&&MINI.mp&&MINI.mp.stop()}
@@ -712,7 +731,10 @@ function btLive(c){BTROWS.forEach(e=>{if(!e.row.isConnected){BTROWS.delete(e);re
   if(!BT.playing())return;const a=(c.auds||[]).find(x=>x.kind=='bt'&&x.id===BT.key());if(a)BT.live({chords:btCfg(c,a).chords})}
 function btTopBtn(){const b=h('button',{cls:'ib'+(BT.playing()?' g':''),title:'Backing track generator',onclick:()=>btOpen()},ic('piano_keys',20));
   const un=BT.sub(()=>{if(!b.isConnected){un();return}b.classList.toggle('g',BT.playing())});return b}
-function btOpen(){const m=BTMIN;btDlg(m?{card:m.o.preset?m.o.card:cur(),preset:m.o.preset,keep:m}:{card:cur()})}
+function btOpen(){const m=BTMIN;if(m){btDlg({card:m.o.preset?m.o.card:cur(),preset:m.o.preset,keep:m});return}
+  const k=BT.playing()?BT.key():null;
+  if(k&&k!=='dlg')for(const x of S.cards){const a=(x.auds||[]).find(y=>y.kind=='bt'&&y.id===k);if(a){btDlg({card:x,preset:a});return}}
+  btDlg({card:cur()})}
 function btBar(){const val=h('span',{cls:'mut',style:'min-width:66px;text-align:right;font-size:12px'}),
     r=h('input',{type:'range',min:'50',max:'220',style:'flex:1;min-width:0',oninput:e=>{BT.live({bpm:+e.target.value});val.textContent=e.target.value+' BPM'}}),
     bar=h('div',{style:'display:none;gap:8px;align-items:center;margin:6px 0'},h('span',{style:'display:inline-flex',title:'Tempo'},ic('speed',20)),r,val);
@@ -720,52 +742,62 @@ function btBar(){const val=h('span',{cls:'mut',style:'min-width:66px;text-align:
   const un=BT.sub(()=>{if(!bar.isConnected){un();return}upd()});upd();return bar}
 function btRow(c,a,i,mp){
   const sel=()=>(V.audSel||(V.audSel={}));
-  const icn=h('span',{style:'display:inline-flex;vertical-align:middle;margin-right:4px'},ic('piano_keys',18)),sm=h('span',{cls:'mut',style:'font-size:12px'},' '+btChords(c,a)),
+  const on0=BT.playing()&&BT.key()===a.id,icn=h('span',{style:'display:inline-flex;vertical-align:middle;margin-right:4px'},ic(on0?'stop':'piano_keys',18)),sm=h('span',{cls:'mut',style:'font-size:12px'},' '+btChords(c,a)),
     row=h('div',{cls:'ar'+(sel()[c.id]===a.id?' on':''),onclick:()=>{sel()[c.id]=a.id;[...row.parentNode.children].forEach(x=>x.classList.remove('on'));row.classList.add('on');mp.stop();if(BT.playing()&&BT.key()===a.id)BT.stop();else BT.start({...btCfg(c,a)},a.id)}},
       h('span',{style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},icn,a.name,sm),h('span',{id:'ad'+i,cls:'mut'},''),
       h('button',{cls:'k',title:'Edit backing track',onclick:e=>{e.stopPropagation();btDlg({card:c,preset:a})}},ic('edit',18)),
       h('button',{cls:'k',onclick:e=>{e.stopPropagation();const dup=h('button',{style:'margin:6px 0',onclick:()=>{$('#md').close();const t=S.cards.find(x=>x.id==c.id)||c,k=t.auds.indexOf(a);t.auds.splice(k+1,0,{...a,id:uid()});save();draw()}},ic('content_copy',18),'Duplicate');
         itemDlg('Backing track',a,[['Name','name']],()=>{if(BT.key()===a.id)BT.stop();c.auds.splice(c.auds.indexOf(a),1);save();draw()},[dup])}},ic('more_vert',18)));
+  if(on0)row.style.color='var(--pri)';
   BTROWS.add({row,a,c,sm});
   const un=BT.sub(()=>{if(!row.isConnected){un();return}const on=BT.playing()&&BT.key()===a.id;icn.replaceChildren(ic(on?'stop':'piano_keys',18));row.style.color=on?'var(--pri)':''});
   return row}
 function btDlg(o={}){
-  const d=$('#md');d.innerHTML='';d.classList.remove('wide');const c=o.card||null,P=o.preset||null,SY=BT.STY,st=S.set,K=o.keep||null;let keep=false;
+  const d=$('#md');d.innerHTML='';d.classList.remove('wide');const c=o.card||null,P=o.preset||null,SY=BT.STY,st=S.set,K=o.keep||null;let keep=false,saved=false;
+  const adopted=!K&&!!P&&BT.playing()&&BT.key()===P.id,playKey=K?K.playKey:(adopted?P.id:'dlg'),origB=K?K.origB:(adopted?BT.bpm():0);
   const base=P||st.btLast||{style:'jazz',bpm:SY.jazz.bpm,chords:SY.jazz.t};
-  const cfg=K?K.cfg:BT.norm({style:base.style,bpm:base.bpm,inst:base.inst||'',bass:base.bass||'',kit:base.kit||'',chords:base.chords,root:base.root||''});
-  const sel=(map,key)=>{const s=h('select',{style:'width:100%;min-width:0;padding-left:6px;padding-right:2px',onchange:e=>{cfg[key]=e.target.value}},...Object.entries(map).map(([k,v])=>h('option',{value:k},v)));s.value=cfg[key];return s};
+  const cfg=K?K.cfg:BT.norm({style:base.style,bpm:adopted?BT.bpm():base.bpm,inst:base.inst||'',bass:base.bass||'',kit:base.kit||'',chords:base.chords,root:base.root||''});
+  const sel=(map,key)=>{const s=h('select',{style:'width:100%;min-width:0;padding-left:6px;padding-right:2px',onchange:e=>{cfg[key]=e.target.value;push()}},...Object.entries(map).map(([k,v])=>h('option',{value:k},v)));s.value=cfg[key];return s};
   const nameIn=h('input',{value:K?K.name:(P?P.name:((st.btLast&&st.btLast.name)||'')),placeholder:'Name of the backing track',style:'width:100%'}),
-    bpmV=h('span',{cls:'mut',style:'min-width:28px;text-align:right;font-size:13px',title:'Tempo (BPM) — can be changed while playing'},cfg.bpm),bpmR=h('input',{type:'range',min:'50',max:'220',value:String(cfg.bpm),title:'Tempo',style:'flex:1;min-width:0',oninput:e=>{cfg.bpm=+e.target.value;bpmV.textContent=cfg.bpm}}),
+    bpmV=h('span',{cls:'mut',style:'min-width:28px;text-align:right;font-size:13px',title:'Tempo (BPM) — can be changed while playing'},cfg.bpm),bpmR=h('input',{type:'range',min:'50',max:'220',value:String(cfg.bpm),title:'Tempo',style:'flex:1;min-width:0',oninput:e=>{cfg.bpm=+e.target.value;bpmV.textContent=cfg.bpm;push()}}),
     ta=h('textarea',{spellcheck:'false',style:'width:100%;box-sizing:border-box;min-height:62px;font-family:ui-monospace,Consolas,monospace'}),err=h('div',{style:'color:var(--err);font-size:12px'}),
-    grid=h('div',{cls:'btg btg-s'}),beat=h('div',{cls:'mut',style:'font-size:12px;min-height:16px;margin:4px 0'}),trV=h('span',{cls:'mut',style:'min-width:24px;text-align:center;font-size:13px'},K?((K.tr>0?'+':'')+K.tr):'0');
-  const styleSel=h('select',{style:'width:100%;min-width:0',onchange:e=>{cfg.style=e.target.value;BT.resetBv()}},...Object.entries(SY).map(([k,v])=>h('option',{value:k},v.label)));
+    grid=h('div',{cls:'btg btg-s'}),beat=h('div',{cls:'mut',style:'font-size:12px;min-height:16px;margin:4px 0'}),trV=h('span',{cls:'mut',style:'min-width:24px;text-align:center;font-size:13px',title:'Transposition — works only here and now. A card root counts as a transposition too.'},'0');
+  const styleSel=h('select',{style:'width:100%;min-width:0',onchange:e=>{cfg.style=e.target.value;BT.resetBv();push()}},...Object.entries(SY).map(([k,v])=>h('option',{value:k},v.label)));
   styleSel.value=cfg.style;
-  const rootSel=h('select',{style:'width:100%',title:'The key the chords are written in. When the card has a rolled root, the chords are transposed to it. No root = never transposed.',onchange:e=>{cfg.root=e.target.value}},h('option',{value:''},'—'),...BT_ROOTS.map(r=>h('option',{value:r},r)));rootSel.value=cfg.root||'';
-  const keysSel=sel(BT.SOUNDS.keys,'inst'),bassSel=sel(BT.SOUNDS.bass,'bass'),kitSel=sel(BT.SOUNDS.kit,'kit');ta.value=cfg.chords;let tr=K?K.tr:0;
-  const render=()=>{cfg.chords=ta.value;const{bars,bad}=BT.parseProg(cfg.chords);err.textContent=bad.length?'Not understood: '+bad.join(', '):'';
-    grid.replaceChildren(...bars.map((b,i)=>h('div',{cls:'btb',id:'btb'+i},[...new Set(b.map(x=>x.name))].join(' '))))};
+  const rootSel=h('select',{style:'width:100%',title:'The key the chords are written in. When the card has a rolled root, the chords are transposed to it. No root = never transposed.',onchange:e=>{cfg.root=e.target.value;render()}},h('option',{value:''},'—'),...BT_ROOTS.map(r=>h('option',{value:r},r)));rootSel.value=cfg.root||'';
+  const keysSel=sel(BT.SOUNDS.keys,'inst'),bassSel=sel(BT.SOUNDS.bass,'bass'),kitSel=sel(BT.SOUNDS.kit,'kit');ta.value=cfg.chords;let tm=K?K.tm:0;
+  /* transposition = the card root (relative to the root the chords are written in) + manual shift; never saved unless applied */
+  const cc=()=>c&&(S.cards.find(x=>x.id==c.id)||c);
+  const co=()=>{if(!P)return 0;const x=cc(),i=ROOTS.indexOf(x&&x.rootSel),j=ROOTS.indexOf(cfg.root||'');return i<0||j<0?0:((i-j)%12+12)%12};
+  const total=()=>(((co()+tm)%12)+12)%12,tx=()=>total()?BT.transpose(ta.value,total()):ta.value;
+  const eng=()=>({style:cfg.style,bpm:cfg.bpm,inst:cfg.inst,bass:cfg.bass,kit:cfg.kit,chords:tx()});
+  const push=()=>{if(mine())BT.live(eng())};
+  const trUpd=()=>{let t=total();if(t>6)t-=12;trV.textContent=(t>0?'+':'')+t;applyB.disabled=!total()};
+  const render=()=>{cfg.chords=ta.value;const{bars,bad}=BT.parseProg(tx());err.textContent=bad.length?'Not understood: '+bad.join(', '):'';
+    grid.replaceChildren(...bars.map((b,i)=>h('div',{cls:'btb',id:'btb'+i},[...new Set(b.map(x=>x.name))].join(' '))));trUpd();push()};
   ta.oninput=render;
   const snap=()=>({style:cfg.style,bpm:cfg.bpm,inst:cfg.inst,bass:cfg.bass,kit:cfg.kit,chords:ta.value,root:cfg.root||''});
-  const apply=p=>{Object.assign(cfg,BT.norm({style:p.style,bpm:p.bpm,inst:p.inst,bass:p.bass,kit:p.kit,chords:p.chords,root:p.root||''}));styleSel.value=cfg.style;rootSel.value=cfg.root||'';keysSel.value=cfg.inst;bassSel.value=cfg.bass;kitSel.value=cfg.kit;ta.value=cfg.chords;bpmR.value=cfg.bpm;bpmV.textContent=cfg.bpm;tr=0;trV.textContent='0';BT.resetBv();render()};
+  const apply=p=>{Object.assign(cfg,BT.norm({style:p.style,bpm:p.bpm,inst:p.inst,bass:p.bass,kit:p.kit,chords:p.chords,root:p.root||''}));styleSel.value=cfg.style;rootSel.value=cfg.root||'';keysSel.value=cfg.inst;bassSel.value=cfg.bass;kitSel.value=cfg.kit;ta.value=cfg.chords;bpmR.value=cfg.bpm;bpmV.textContent=cfg.bpm;tm=0;BT.resetBv();render()};
   /* shared presets */
   const genSel=h('select',{style:'flex:1;min-width:0',title:'Presets of the generator',onchange:e=>{const p=(st.btp||[]).find(x=>x.id===e.target.value);if(p){apply(p);if(!P)nameIn.value=p.name}}});
   const fillGen=id=>{genSel.replaceChildren(h('option',{value:''},'Presets…'),...(st.btp||[]).map(x=>h('option',{value:x.id},x.name)));genSel.value=id||''};fillGen();
   const ib=(i,t,f)=>h('button',{cls:'tb',style:'width:34px;height:34px',title:t,onclick:f},ic(i,20));
   const saveGenB=ib('save','Save these settings as a preset (same name = overwrite)',()=>{const nm=nameIn.value.trim()||(SY[cfg.style].label+' '+cfg.bpm),list=st.btp||(st.btp=[]),it={id:uid(),name:nm,...snap()},k=list.findIndex(x=>x.name===nm);if(k>=0){it.id=list[k].id;list[k]=it}else list.push(it);save();fillGen(it.id)}),
     delGenB=ib('delete','Delete the selected preset',()=>{const id=genSel.value;if(!id)return;st.btp=(st.btp||[]).filter(x=>x.id!==id);save();fillGen()}),
-    minB=ib('expand_more','Minimize — the backing track keeps playing',()=>{keep=true;BTMIN={o:{card:c,preset:P},cfg,name:nameIn.value,tr};d.close()});
-  const shift=n=>{ta.value=BT.transpose(ta.value,n);tr+=n;trV.textContent=(tr>0?'+':'')+tr;render()};
-  const tbtn=(t,dv)=>h('button',{style:'padding:6px 8px;flex:none',title:'Tempo '+t+' BPM',onclick:()=>{cfg.bpm=Math.max(50,Math.min(220,cfg.bpm+dv));bpmR.value=cfg.bpm;bpmV.textContent=cfg.bpm}},t);
-  const mine=()=>BT.playing()&&BT.key()==='dlg';
+    minB=ib('expand_more','Minimize — the backing track keeps playing',()=>{keep=true;BTMIN={o:{card:c,preset:P},cfg,name:nameIn.value,tm,playKey,origB};d.close()});
+  const shift=n=>{tm+=n;render()};
+  const applyB=h('button',{style:'padding:6px 9px;flex:none;margin-left:6px',title:'Apply the transposition: the chords and the root are rewritten with it and saved with the track (otherwise the transposition is not saved)',onclick:()=>{const t=total();if(!t)return;ta.value=BT.transpose(ta.value,t);const i=ROOTS.indexOf(cfg.root||'');if(i>=0){cfg.root=ROOTS[(i+t)%12];rootSel.value=cfg.root}tm=0;render()}},ic('check',18),' Apply');
+  const tbtn=(t,dv)=>h('button',{style:'padding:6px 8px;flex:none',title:'Tempo '+t+' BPM',onclick:()=>{cfg.bpm=Math.max(50,Math.min(220,cfg.bpm+dv));bpmR.value=cfg.bpm;bpmV.textContent=cfg.bpm;push()}},t);
+  const mine=()=>BT.playing()&&BT.key()===playKey;
   const playB=h('button',{cls:'tb g',style:'width:38px;height:38px;flex:none',title:'Play / stop (Space)'},ic(mine()?'stop':'play_arrow',24));
   const upd=()=>playB.replaceChildren(ic(mine()?'stop':'play_arrow',24)),un=BT.sub(upd);
-  playB.onclick=()=>{if(mine())BT.stop();else BT.start(cfg,'dlg')};
+  playB.onclick=()=>{if(mine())BT.stop();else BT.start(eng(),playKey)};
   BT.setUi(e=>{grid.querySelectorAll('.btb.on').forEach(x=>x.classList.remove('on'));if(!e){beat.textContent='';return}const el=grid.querySelector('#btb'+e.bar);if(el)el.classList.add('on');beat.textContent='bar '+(e.bar+1)+' · beat '+e.beat});
   const vs=BT.vols(),slider=(l,k)=>h('div',{style:'flex:1 1 0;min-width:0'},h('div',{cls:'mut',style:'font-size:11px'},l),h('input',{type:'range',min:'0',max:'1',step:'.01',value:String(vs[k]),style:'width:100%',oninput:e=>{vs[k]=+e.target.value;BT.setMix()},onchange:()=>save()}));
   const kd=e=>{if(!d.open||e.ctrlKey||e.metaKey||e.altKey||e.code!='Space')return;const t=e.target;if(t&&(t.isContentEditable||/^(TEXTAREA|SELECT)$/.test(t.tagName)||(t.tagName=='INPUT'&&!/^(range|checkbox|radio|button|file)$/.test(t.type))))return;e.preventDefault();if(!e.repeat)playB.click()};
   document.addEventListener('keydown',kd,true);
   const saveIt=()=>{const item={name:nameIn.value.trim()||('Backing '+SY[cfg.style].label),...snap()};
-    if(P)Object.assign(P,item);else{const t=S.cards.find(x=>x.id==c.id)||c;const it={id:uid(),kind:'bt',...item};t.auds.push(it);(V.audSel||(V.audSel={}))[c.id]=it.id}
+    saved=true;if(P)Object.assign(P,item);else{const t=S.cards.find(x=>x.id==c.id)||c;const it={id:uid(),kind:'bt',...item};t.auds.push(it);(V.audSel||(V.audSel={}))[c.id]=it.id}
     save();d.close();draw()};
   const saveB=h('button',{cls:'g',onclick:saveIt,title:c?'':'Open a card first to save the backing track into it'},ic('save',18),P?'Save':'Save to card');if(!c&&!P)saveB.setAttribute('disabled','');
   const lab=(t,el,sty)=>h('div',{style:sty||'min-width:0'},h('div',{cls:'mut',style:'font-size:11px'},t),el);
@@ -774,11 +806,11 @@ function btDlg(o={}){
     h('div',{style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px'},lab('Keys',keysSel),lab('Bass',bassSel),lab('Drums',kitSel)),
     ta,err,
     h('div',{style:'display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:4px 0 6px'},playB,tbtn('−5',-5),bpmR,tbtn('+5',5),bpmV),
-    h('div',{style:'display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:0 0 8px'},h('span',{style:'display:inline-flex;color:var(--mut)',title:'Transpose all chords'},ic('music_note',20)),h('button',{style:'padding:6px 9px;flex:none',title:'Transpose all chords down a semitone',onclick:()=>shift(-1)},'−1'),trV,h('button',{style:'padding:6px 9px;flex:none',title:'Transpose all chords up a semitone',onclick:()=>shift(1)},'+1')),
+    h('div',{style:'display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:0 0 8px'},h('span',{style:'display:inline-flex;color:var(--mut)',title:'Transpose all chords'},ic('music_note',20)),h('button',{style:'padding:6px 9px;flex:none',title:'Transpose all chords down a semitone',onclick:()=>shift(-1)},'−1'),trV,h('button',{style:'padding:6px 9px;flex:none',title:'Transpose all chords up a semitone',onclick:()=>shift(1)},'+1'),applyB),
     grid,beat,
     h('div',{style:'display:flex;gap:8px;margin:2px 0 0',title:'Volume — shared by all backing tracks'},slider('Master','master'),slider('Drums','d'),slider('Bass','b'),slider('Keys','k')),
     h('div',{cls:'row',style:'margin-top:10px;align-items:center'},saveB,h('button',{onclick:()=>d.close()},'Close'),h('span',{style:'flex:1'}),h('button',{cls:'tb',title:'Chord guide',onclick:btGuide},ic('help_outline',22))));
-  d.onclose=()=>{document.removeEventListener('keydown',kd,true);un();BT.setUi(null);d.onclose=null;if(!P){st.btLast={...snap(),name:nameIn.value};save()}if(!keep){BT.stop();BTMIN=null}};
+  d.onclose=()=>{document.removeEventListener('keydown',kd,true);un();BT.setUi(null);d.onclose=null;if(!P){st.btLast={...snap(),name:nameIn.value};save()}if(!keep){if(playKey!=='dlg'&&BT.playing()&&BT.key()===playKey){const e=btCfg(cc(),P);BT.live(BT.norm({style:e.style,bpm:saved?e.bpm:origB,inst:e.inst||'',bass:e.bass||'',kit:e.kit||'',chords:e.chords}));BT.poke()}else BT.stop();BTMIN=null}};
   render();d.showModal()}
 const BT_ROOTS=ROOTS;
 function btGuide(){
@@ -798,6 +830,7 @@ function btGuide(){
     row(['C(b3b79)','C(b3 b7 9)'],'degrees: b3, b7 and 9 — a Cm9 without the root and fifth'),
     row(['C(Eb Bb D)','C(EbBbD)'],'the same with note names (flats and sharps allowed); each next note goes above the previous one'),
     row(['G(3 b7 13)'],'degrees can be mixed with ♭ / ♯: b3 #5 b9 #9 #11 b13'),
+    row(['F(317)','F(357)'],'voices sound in the written order, each one is the nearest above the previous: F(317) = A, then the F above it, then the E above that. Write 10–13 as separate words (3 5 7 11), otherwise digits are read one by one'),
     row(['C(b3 b7 9)/Eb'],'slash after the parentheses sets the bass note; otherwise the bass plays the root'),
     p('Degrees → semitones above the root: 1=0 · b2/b9=1 · 2=2 · b3=3 · 3=4 · 4=5 · b5/#4=6 · 5=7 · #5/b6=8 · 6=9 · b7=10 · 7=11 · 9=14 · #9=15 · 11=17 · #11=18 · b13=20 · 13=21.'),
     p('Notes written inside parentheses are transposed together with the rest of the chords (the −1 / +1 buttons and the root of a card).'),
@@ -949,7 +982,7 @@ document.addEventListener('keyup',e=>{if(e.code=='Space'&&MINI&&!document.queryS
 async function getMic(){clearTimeout(micT);if(MIC&&MIC.getTracks().some(t=>t.readyState=='live'))return MIC;MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});return MIC}
 const micRelease=()=>{clearTimeout(micT);return;micT=setTimeout(()=>{if(MIC)MIC.getTracks().forEach(t=>t.stop());MIC=null},300000)};
 let hDay=0;
-function statsDeck(){const dk=S.decks.find(k=>k.id==S.deck);if(dk)statsModal(dk.name,S.cards.filter(c=>c.deck==S.deck),legacyFor(null,S.deck),((S.legacy||{}).delReps||{})[S.deck]||0)}
+function statsDeck(){const dk=S.decks.find(k=>k.id==S.deck);if(dk)statsModal(dk.name,dk,false,S.cards.filter(c=>c.deck==S.deck&&!isInfoCard(c)).length)}
 function historyModal(){const d=$('#md');d.innerHTML='';const key=dkey(Date.now()-hDay*864e5),dk0=S.decks.find(k=>k.id==S.deck);
   const rows=S.cards.filter(c=>c.deck==S.deck).map(c=>({c,x:(c.hist||{})[key]})).filter(r=>r.x&&(r.x.sec>0||r.x.plays>0)).sort((a,b)=>(b.x.at||0)-(a.x.at||0)||b.x.sec-a.x.sec),tot=rows.reduce((a,r)=>a+r.x.sec,0);
   d.append(h('h3',{},'History'+(dk0?' · '+dk0.name:'')),h('div',{cls:'row',style:'justify-content:space-between;margin:0 0 6px'},h('button',{cls:'ib',title:'Previous day',onclick:()=>{hDay++;historyModal()}},ic('chevron_left',22)),h('b',{},(hDay?key:'Today · '+key)),h('button',{cls:'ib',title:'Next day',style:hDay?'':'visibility:hidden',onclick:()=>{hDay=Math.max(0,hDay-1);historyModal()}},ic('chevron_right',22))),
@@ -1055,16 +1088,15 @@ function bars(labels,series,fmt,fl=1){const W=560,H=150,pl=34,pb=18,n=labels.len
   svg.append(el('line',{x1:pl,y1:H-pb,x2:W,y2:H-pb,style:'stroke:var(--s3)'}),el('text',{x:0,y:10,style:'fill:var(--mut);font-size:10px'},fmt(mx)),el('text',{x:0,y:H-pb,style:'fill:var(--mut);font-size:10px'},'0'));
   labels.forEach((l,i)=>{const w=bw*.8/series.length;series.forEach((sr,j)=>{const v=sr.v[i],hh=(H-pb-14)*v/mx,r=el('rect',{x:pl+i*bw+bw*.1+j*w,y:H-pb-hh,width:Math.max(1,w-1),height:hh,rx:1,style:'fill:'+sr.c});r.append(el('title',{},l+': '+fmt(v)));svg.append(r)});
     if(i%Math.ceil(n/7)==0)svg.append(el('text',{x:pl+i*bw,y:H-4,style:'fill:var(--mut);font-size:9px'},l.slice(5)))});return svg}
-function statsModal(title,cards,legacy=[],extra=0,one=false){const real=cards.filter(c=>!isInfoCard(c)),d=$('#md');let N=30;d.classList.add('wide');d.onclose=()=>{d.classList.remove('wide');d.onclose=null};
-  const render=()=>{d.innerHTML='';const all={},addDay=(k,v)=>{const a=all[k]||(all[k]={sec:0,plays:0});a.sec+=v.sec;a.plays+=v.plays};
-    cards.forEach(c=>Object.entries(c.hist||{}).forEach(([k,v])=>addDay(k,v)));legacy.forEach(m=>Object.entries(m).forEach(([k,v])=>addDay(k,v)));
-    const days=[...Array(N)].map((_,i)=>dkey(Date.now()-(N-1-i)*864e5)),A={};days.forEach(k=>A[k]={sec:(all[k]||{}).sec||0,plays:(all[k]||{}).plays||0,added:0});real.forEach(c=>{const k=dkey(c.created||0);if(A[k])A[k].added++});
-    const lgSec=legacy.reduce((a,m)=>a+Object.values(m).reduce((b,x)=>b+x.sec,0),0),totSec=cards.reduce((a,c)=>a+(c.total||0),0)+lgSec,reps=cards.reduce((a,c)=>a+(c.count||0),0)+extra,
-      sess=Object.values(all).filter(x=>x.sec>0).length,todaySec=(all[today()]||{}).sec||0,pSec=days.reduce((a,k)=>a+A[k].sec,0),pPl=days.reduce((a,k)=>a+A[k].plays,0),pAd=days.reduce((a,k)=>a+A[k].added,0),act=days.filter(k=>A[k].sec>0).length;
+function statsModal(title,src,one=false,live=0){const d=$('#md');let N=30;d.classList.add('wide');d.onclose=()=>{d.classList.remove('wide');d.onclose=null};
+  const render=()=>{d.innerHTML='';const H=src.hist||{},all=Object.entries(H).map(([k,v])=>[k,{sec:v.sec||0,plays:v.plays||0,added:v.added||0}]);
+    const days=[...Array(N)].map((_,i)=>dkey(Date.now()-(N-1-i)*864e5)),A={};days.forEach(k=>A[k]={sec:(H[k]||{}).sec||0,plays:(H[k]||{}).plays||0,added:(H[k]||{}).added||0});
+    const sumSec=all.reduce((a,[,v])=>a+v.sec,0),created=all.reduce((a,[,v])=>a+v.added,0),totSec=one?(src.total||0):(src.base&&src.base.sec||0)+sumSec,
+      sess=all.filter(([,v])=>v.sec>0).length,todaySec=(H[today()]||{}).sec||0,pSec=days.reduce((a,k)=>a+A[k].sec,0);
     const row=(l,v)=>[h('span',{cls:'mut'},l),h('b',{},v)];
     d.append(h('h3',{},'Statistics · '+title),h('div',{cls:'row',style:'margin:0 0 6px'},...[7,30,90].map(n=>h('button',{cls:n==N?'g':'',onclick:()=>{N=n;render()}},n+' days'))),
       h('div',{cls:'stat'},...row('Session training time (today)',hms(todaySec)),...row('Total training time',hms(totSec)),...row('Average training time (per day)',sess?hms(Math.round(totSec/sess)):'—'),...row('Training sessions (days)',sess),
-        ...(one?[]:[...row('Cards',real.length),...row('Last '+N+' days: training time',hms(pSec))])),
+        ...(one?[]:[...row('Cards now',live),...row('Cards created (all time)',created),...row('Last '+N+' days: training time',hms(pSec))])),
       h('h3',{},'Training time per day'),bars(days,[{v:days.map(k=>Math.round(A[k].sec/6)/10),c:'var(--pri)'}],v=>{const m=Math.round(v);if(m<60)return v+' min';return Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'')},.1),
       ...(one?[]:[h('h3',{},'Cards added per day'),bars(days,[{v:days.map(k=>A[k].added),c:'#0a84ff'}],v=>v)]))};
   render();d.showModal()}
@@ -1115,7 +1147,7 @@ function folderDlg(f,isNew){const d=$('#md');d.innerHTML='';f.tags=f.tags||[];le
   const ok=()=>{const n=nm.value.trim();if(isNew){if(!n){toast('Enter a folder name');nm.focus();return}f.name=n;if(nd!=f.deck){f.deck=nd;f.p=null}NEWF.add(f.id);S.folders.push(f);if(f.deck!=S.deck)S.deck=f.deck;selF=f.id;{let g=S.folders.find(x=>x.id==f.p),n=0;while(g&&n++<50){g.collapsed=false;g=S.folders.find(x=>x.id==g.p)}}save();d.close();draw();return}
     if(n)f.name=n;if((f.state||'Active')=='Archived'&&st0!='Archived')archDue(S.cards.filter(c=>sub(f.id).includes(c.folder)));if(nd!=f.deck){const k=S.decks.find(x=>x.id==nd);moveFolderDeck(f,nd);selF=null;toast('Moved to deck “'+(k?k.name:'')+'”')}save();d.close();draw()};
   const nm=h('input',{value:f.name,onkeydown:e=>{if(e.key=='Enter'){e.preventDefault();ok()}}});
-  d.append(h('h3',{},isNew?'New folder':'Folder'),fld('Name',nm),fld('Color (subfolders inherit it unless they have their own)',h('div',{cls:'row',style:'margin:0'},(()=>{const inh=fcol(FMAP().get(f.p),1)||'#8ee59b',ci=h('input',{type:'color',value:f.color||inh,style:'padding:0;width:56px;height:34px',oninput:e=>{f.color=e.target.value}});return [ci,h('button',{type:'button',onclick:()=>{delete f.color;ci.value=inh}},'Reset')]})())),fld('Default card name',h('input',{value:f.cardName||'',placeholder:'Name for new cards in this folder',oninput:e=>{f.cardName=e.target.value}})),fld('Tags',tagsEd(f.tags,()=>save())),fld('State',h('select',{onchange:e=>{f.state=e.target.value}},STF.map(x=>h('option',{selected:x==(f.state||'Active')},x)))),
+  d.append(h('h3',{},isNew?'New folder':'Folder'),fld('Name',nm),fld('Color (subfolders inherit it unless they have their own)',h('div',{cls:'row',style:'margin:0'},(()=>{const inh=fcol(FMAP().get(f.p),1)||'#8ee59b',ci=h('input',{type:'color',value:f.color||inh,style:'padding:0;width:56px;height:34px',oninput:e=>{f.color=e.target.value}});return [ci,h('button',{type:'button',onclick:()=>{delete f.color;ci.value=inh}},'Reset')]})())),fld('Default card name',h('input',{value:f.cardName||'',placeholder:'Name for new cards in this folder',oninput:e=>{f.cardName=e.target.value}})),fld('Default tag for new cards',h('input',{value:f.cardTag||'',placeholder:'Added to every new card in this folder (several: comma-separated)',oninput:e=>{f.cardTag=e.target.value}})),fld('Tags',tagsEd(f.tags,()=>save())),fld('State',h('select',{onchange:e=>{f.state=e.target.value}},STF.map(x=>h('option',{selected:x==(f.state||'Active')},x)))),
     fld('Deck (moves the folder with subfolders and all cards)',h('select',{onchange:e=>{nd=e.target.value}},S.decks.map(k=>h('option',{value:k.id,selected:k.id==f.deck},k.name)))),
     fld('Default training preset for new cards',h('select',{onchange:e=>{f.preset=e.target.value||null}},h('option',{value:''},'— none (no parts) —'),S.presets.map(pr=>h('option',{value:pr.id,selected:pr.id==f.preset},pr.name)))),
     fld('Default algorithm for new cards',h('select',{onchange:e=>{f.algo=e.target.value}},S.algos.map(a=>h('option',{value:a.id,selected:a.id==(f.algo||'fibonacci')},a.name)))),fld('Default start step',scr(f.startFreq??2,{min:0,max:999,on:v=>{f.startFreq=v}})),
@@ -1156,7 +1188,7 @@ function trainPanel(c){
       Object.assign(scr(p.bpm,{min:30,max:300,step:5,snap:true,px:28,on:v=>setBpm(c,p,v),done:save}),{id:'pt'+i}),
       h('span',{id:'pe'+i,cls:'rem'},mmss(Math.max(0,dur(p)-p.el))+' · '),Object.assign(scr(dur(p),{min:5,max:3600,step:5,fmt:mmss,on:v=>{p.min=v/60;upd()},done:save}),{id:'pd'+i}),
       h('button',{cls:'ib',id:'pb'+i,'data-st':R.run&&R.pi==i?'stop':'play_arrow',onclick:()=>{if(R.run&&R.pi==i){p.el=0;stopRun()}else playPart(i)}},ic(R.run&&R.pi==i?'stop':'play_arrow',20))))));
-  MINI&&MINI.mp&&MINI.mp.stop();BT.stop();const mp=miniPlayer(),selA=(V.audSel||(V.audSel={}))[c.id],auds=c.auds.map((a,i)=>a.kind=='bt'?btRow(c,a,i,mp):h('div',{cls:'ar'+(selA===a.id?' on':''),onclick:e=>{V.audSel[c.id]=a.id;BT.stop();mp.start(a);[...e.currentTarget.parentNode.children].forEach(x=>x.classList.remove('on'));e.currentTarget.classList.add('on')}},
+  MINI&&MINI.mp&&MINI.mp.stop();const mp=miniPlayer(),selA=(V.audSel||(V.audSel={}))[c.id],auds=c.auds.map((a,i)=>a.kind=='bt'?btRow(c,a,i,mp):h('div',{cls:'ar'+(selA===a.id?' on':''),onclick:e=>{V.audSel[c.id]=a.id;BT.stop();mp.start(a);[...e.currentTarget.parentNode.children].forEach(x=>x.classList.remove('on'));e.currentTarget.classList.add('on')}},
     h('span',{},a.name,h('span',{cls:'mut',style:'font-size:11px;margin-left:6px'},[a.speed&&a.speed!=100?a.speed+'%':'',a.vol!=null&&a.vol!=100?'vol '+a.vol+'%':'',a.loop?'loop':'',a.b>a.a?a.a.toFixed(1)+'–'+a.b.toFixed(1)+'s':''].filter(Boolean).join(' · '))),h('span',{id:'ad'+i,cls:'mut'},''),h('button',{cls:'k',title:'Audio editor',onclick:e=>{e.stopPropagation();openAudioEditor({id:a.id,name:a.name,idx:i})}},ic('graphic_eq',18)),h('button',{cls:'k',onclick:e=>{e.stopPropagation();itemDlg('Audio',a,[['Name','name']],()=>{c.auds.splice(i,1);save();draw()})}},ic('more_vert',18))));
   MINI={c:c.id,mp,bar:mp.bar,stop:mp.stop,toggle:async()=>{if(mp.playing()||BT.playing()){mp.stop();BT.stop();return true}const a=c.auds.find(x=>x.id==V.audSel[c.id])||c.auds[0];if(!a)return false;V.audSel[c.id]=a.id;if(a.kind=='bt'){document.querySelectorAll('#left .ar').forEach((x,i)=>x.classList.toggle('on',c.auds[i]&&c.auds[i].id==a.id));BT.start({...btCfg(c,a)},a.id);return true}document.querySelectorAll('#left .ar').forEach((x,i)=>x.classList.toggle('on',c.auds[i]&&c.auds[i].id==a.id));await mp.start(a);return true}};
   c.auds.forEach((a,i)=>{if(a.kind=='bt')return;mUrl(a.id).then(u=>{const x=new Audio(u);x.onloadedmetadata=()=>{const e=$('#ad'+i);if(e&&isFinite(x.duration))e.textContent=mmss(Math.round(x.duration))}})});
@@ -1280,7 +1312,7 @@ function toolbar(c){const b=(t,ti,f,cls='')=>h('button',{cls:'tb '+cls,title:ti,
     b(ic('zoom_out'),'Zoom out',()=>zoomBy(1/1.25),'zm'),h('button',{cls:'tb zm',id:'zl',style:'width:auto;font-size:12px;padding:0 4px',title:'Reset zoom',onclick:()=>zoomBy(0,1)},Math.round(V.zoom*100)+'%'),b(ic('zoom_in'),'Zoom in',()=>zoomBy(1.25),'zm'),
     
     b(ic('mic'),'Audio recorder / editor',()=>openAudioEditor({})),
-    b(ic('bar_chart'),'Card statistics',()=>statsModal(c.name||'Untitled',[c],[],0,true)),b(ic('save'),'Save',commit),b(ic('close'),'Close card',()=>closeCard(),'d'))}
+    b(ic('bar_chart'),'Card statistics',()=>statsModal(c.name||'Untitled',c,true)),b(ic('save'),'Save',commit),b(ic('close'),'Close card',()=>closeCard(),'d'))}
 function setLeft(b){V.lp=b;const l=$('#left'),x=$('#lsc');l&&l.classList.toggle('open',b);x&&x.classList.toggle('open',b)}
 function setDrawer(b,quiet){if(b&&V.lp)setLeft(false);V.drawer=b;if(!b&&!quiet){const c=cur(),l=$('#left');if(c&&l)l.replaceChildren(...trainPanel(c).filter(Boolean))}const d=$('#dr'),x=$('#sc');d&&d.classList.toggle('open',b);x&&x.classList.toggle('open',b)}
 function draw(){const c=cur(),r=$('#root'),dsc0=($('#dr')||{}).scrollTop||0,keep=['#tree','#cl','#rp'].map(q=>[q,($(q)||{}).scrollTop||0]);r.innerHTML='';
@@ -1303,11 +1335,11 @@ function fx(expr,n){const t=String(expr).replace(/\[Frequency\]/gi,'n').match(/\
 const algoOf=c=>S.algos.find(a=>a.id==c.algo)||S.algos[0],nfreq=(f,n)=>{const v=Math.round(fx(f,n));return isFinite(v)?Math.max(0,v):n},ivl=(a,n)=>{const v=Math.round(fx(a.formula,n));return isFinite(v)?Math.max(1,v):1};
 function normalize(){S.cards.forEach(c=>c.parts.forEach(p=>{if(!p.bpm)p.bpm=c.tempo||120}));S.set=Object.assign({dayStart:'00:00',accent:'#8ee59b',sound:'click',vol:.7,audio:'mp3:192',archCol:'#d9a441',infoCol:'#4aa3ff',chimeSnd:'chime',chimeVol:.6,flat:false},S.set||{});if(S.set&&S.set.chime===false){S.set.chimeSnd='off';delete S.set.chime}applySettings();if(!S.presets)S.presets=[];if(!S.legacy)S.legacy={hist:{}};if(!S.algos||!S.algos.length)S.algos=JSON.parse(JSON.stringify(ALGO0));if(!S.decks||!S.decks.length){const id=uid();S.decks=[{id,name:'Guitar'}];S.deck=id}if(!S.decks.find(k=>k.id==S.deck))S.deck=S.decks[0].id;
   S.cards.forEach(c=>{c.rootsC=c.rootsC||[];c.scalesC=c.scalesC||[];c.modesC=c.modesC||{};c.rootSel=c.rootSel||(c.roots&&c.roots[0])||'';c.scaleSel=c.scaleSel||(c.scales&&c.scales[0])||'';c.modeSel=c.modeSel||(c.modes&&c.modes[0])||''});
-  S.folders.forEach(f=>{if(!f.deck)f.deck=S.decks[0].id;f.state=f.state=='Inactive'?'Archived':(f.state||'Active')});S.cards.forEach(c=>{if(!c.deck)c.deck=(S.folders.find(f=>f.id==c.folder)||{}).deck||S.decks[0].id});S.cards.forEach(c=>{c.name=c.name||'';c.tags=c.tags||[];c.imgs=c.imgs||[];c.auds=c.auds||[];c.parts=c.parts||[];c.hist=c.hist||{};c.state=(c.state=='Inactive'?'Archived':c.state)||'Active';c.algo=({fib:'fibonacci',const:'constant'})[c.algo]||c.algo||'fibonacci';c.freq=c.freq==null?2:c.freq;c.due=c.due||today();c.created=c.created||Date.now();c.count=c.count||0;c.time=c.time||0;c.total=c.total||0;c.tempo=c.tempo||120;c.sub=c.sub||1;c.comment=c.comment||'';c.message=c.message||'';
+  S.folders.forEach(f=>{if(!f.deck)f.deck=S.decks[0].id;f.state=f.state=='Inactive'?'Archived':(f.state||'Active')});S.cards.forEach(c=>{if(!c.deck)c.deck=(S.folders.find(f=>f.id==c.folder)||{}).deck||S.decks[0].id});statsMigrate();S.cards.forEach(c=>{c.name=c.name||'';c.tags=c.tags||[];c.imgs=c.imgs||[];c.auds=c.auds||[];c.parts=c.parts||[];c.hist=c.hist||{};c.state=(c.state=='Inactive'?'Archived':c.state)||'Active';c.algo=({fib:'fibonacci',const:'constant'})[c.algo]||c.algo||'fibonacci';c.freq=c.freq==null?2:c.freq;c.due=c.due||today();c.created=c.created||Date.now();c.count=c.count||0;c.time=c.time||0;c.total=c.total||0;c.tempo=c.tempo||120;c.sub=c.sub||1;c.comment=c.comment||'';c.message=c.message||'';
     c.parts.forEach(p=>{p.name=p.name||'';p.min=p.min||1;p.met=p.met!==false;p.loop=!!p.loop;p.el=0;p.bpm=p.bpm||c.tempo});c.imgs.forEach(im=>im.strokes=im.strokes||[])})}
 /* ===== v1.19: card menu, folder stats, comment box, deck audio library ===== */
 function cardMenu(c,x,y){ctxMenu(x,y,[['edit','Edit',()=>openCard(c.id,true)],['content_copy','Duplicate',()=>dupCard(c.id)],['delete','Delete',()=>delCards([c.id])]])}
-function statsFolder(f){const ids=new Set(sub(f.id)),cs=S.cards.filter(c=>ids.has(c.folder));statsModal(f.name,cs,legacyFor(cs.map(c=>c.id),S.deck),0)}
+function statsFolder(f){const ids=new Set(sub(f.id));statsModal(f.name,f,false,S.cards.filter(c=>ids.has(c.folder)&&!isInfoCard(c)).length)}
 function cmtBox(c){return c.comment?h('div',{id:'cmt'},c.comment):null}
 function cmtUpd(c){let e=$('#cmt');if(!c.comment){if(e)e.remove();return}if(!e){const t=$('#tbar');if(!t)return;e=h('div',{id:'cmt'});t.before(e)}e.textContent=c.comment}
 let LAP=null;const lapStop=()=>{if(LAP){LAP.pause();cancelAnimationFrame(LAP._r)}};
@@ -1413,7 +1445,7 @@ async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed sin
     if(e.dirty&&e.etag&&e.mod>rm){syLog('Kept local '+(k=='meta'?'folders and settings':'practice history')+' (changed here after the OneDrive copy)','warn');e.etag=it.eTag;continue}
     const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const m=await r.json();
     if(k=='meta'&&S.folders.length>5&&(m.folders||[]).length<S.folders.length/2&&!await ask('The OneDrive copy has far fewer folders ('+(m.folders||[]).length+' vs '+S.folders.length+' here). Replace the folders here with it?')){e.etag=it.eTag;e.dirty=1;e.mod=Date.now();continue}
-    if(k=='meta'){S.folders=m.folders||[];st.lu=st.lu||{};const ld=S.decks;S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.decks.forEach(k2=>(k2.alib||[]).forEach(a=>{if(a.id){st.up[a.id]=1;st.lu[a.id]=1}}));let kept=0;if(S.decks!==ld)ld.forEach(k0=>{const r=S.decks.find(x=>x.id==k0.id);if(r)(k0.alib||[]).forEach(a=>{if(a.id&&!st.lu[a.id]&&!(r.alib||[]).some(x=>x.id==a.id)){(r.alib=r.alib||[]).push(a);kept++}})});S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta());if(kept){e.dirty=1;e.mod=Date.now();syLog('Kept '+kept+' local audio library file(s) missing from OneDrive settings','warn')}}
+    if(k=='meta'){const lf=S.folders,ldk=S.decks;S.folders=m.folders||[];st.lu=st.lu||{};const ld=S.decks;S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.decks.forEach(k2=>(k2.alib||[]).forEach(a=>{if(a.id){st.up[a.id]=1;st.lu[a.id]=1}}));let kept=0;if(S.decks!==ld)ld.forEach(k0=>{const r=S.decks.find(x=>x.id==k0.id);if(r)(k0.alib||[]).forEach(a=>{if(a.id&&!st.lu[a.id]&&!(r.alib||[]).some(x=>x.id==a.id)){(r.alib=r.alib||[]).push(a);kept++}})});{const mh=(n,o)=>{if(o&&(o.hist||n.hist)){n.hist=mergeHist(n.hist,o.hist);const b=Math.max((n.base||{}).sec||0,(o.base||{}).sec||0),r=Math.max((n.base||{}).reps||0,(o.base||{}).reps||0);n.base={sec:b,reps:r}}};S.folders.forEach(n=>mh(n,lf.find(x=>x.id==n.id)));S.decks.forEach(n=>mh(n,ldk.find(x=>x.id==n.id)))}S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta());if(kept){e.dirty=1;e.mod=Date.now();syLog('Kept '+kept+' local audio library file(s) missing from OneDrive settings','warn')}}
     else{S.legacy=mergeLegacy(S.legacy,m);e.h=hs(JSON.stringify(m))}
     syLog('↓ '+(k=='meta'?'folders and settings':'practice history')+' updated from OneDrive','dl');const kd=k=='legacy'&&e.h!==hs(JSON.stringify(S.legacy));e.etag=it.eTag;e.mod=kd?Date.now():rm;e.dirty=kd?1:0;ch=1}
   let n=0,perr=null;try{await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
