@@ -158,7 +158,7 @@ speed:'M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-
 unfold_more:'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z',
 smartphone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'});
 const ic=(n,s=20)=>{const e=document.createElementNS(NS,'svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('width',s);e.setAttribute('height',s);e.setAttribute('fill','currentColor');const p=document.createElementNS(NS,'path');p.setAttribute('d',IC[n]);e.append(p);return e};
-const VERSION='1.29.0',BUILD='2026-12-16';
+const VERSION='1.29.1',BUILD='2026-12-16';
 const FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['Active','Info','Archived'],STF=['Active','Info','Archived'];
 const ALGO0=[{id:'constant',name:'Constant',formula:'[Frequency]',add:'[Frequency]',sub:'[Frequency]'},{id:'algo1',name:'Algorithm 1',formula:'2 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'algo2',name:'Algorithm 2',formula:'3 * [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'},{id:'fibonacci',name:'Fibonacci',formula:'(Pow((1 + Sqrt(5))/2, [Frequency]) - Pow((1 - Sqrt(5))/2, [Frequency])) / Sqrt(5)',add:'[Frequency] + 1',sub:'[Frequency] - 2'},{id:'quad',name:'n^2 - n + 1',formula:'Pow([Frequency], 2) - [Frequency] + 1',add:'[Frequency] + 1',sub:'[Frequency] - 1'}];
 const ROOTS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],SCALES=['Natural Major','Harmonic Minor','Melodic Minor','Diminished','Harmonic Major','Maj7 arp','Min7 arp','Dom7 arp','Min7b5 arp','Aug7 arp','MinMaj7 arp','Dim7 arp','Min pentatonic','Maj pentatonic'],
@@ -312,23 +312,25 @@ TK.start(()=>{const now=Date.now();let dt=(now-lastT)/1000;lastT=now;if(dt>120)d
     else if(id==V.cur&&!V.paused&&V.mode[id]!='edit')count=true;
     if(count){c.time+=n;c.total+=n;hist(c).sec+=n;statAdd(c,n,0,0)}});
   upd();if(++tc%30==0)save()},1000);
-function finish(ok){const c=cur();stopRun();btStopCard();if(isInfoCard(c)){V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);closeTab();return}c.count++;hist(c).plays++;hist(c).at=c.last=Date.now();statAdd(c,0,1,0);
+/* "send to Trash after Apply" flag: set in the card edit panel, consumed by Done / Again / Save */
+function trashFlag(c){const T=V.trashAfter;if(!T||!T.has(c.id))return;T.delete(c.id);if(!c.id||(FMAP().get(c.folder)||{}).trash)return;c.folder=trashOf(c.deck).id;archDue([c]);V.snap[c.id]=snapOf(c);save(c.id)}
+function finish(ok){const c=cur();stopRun();btStopCard();if(isInfoCard(c)){V.snap[c.id]=snapOf(c);V.newIds.delete(c.id);trashFlag(c);closeTab();return}c.count++;hist(c).plays++;hist(c).at=c.last=Date.now();statAdd(c,0,1,0);
   const a=algoOf(c);
   if(!ok){c.freq=nfreq(a.sub,c.freq);c.due=addDays(1)}
   else{c.due=addDays(ivl(a,c.freq));c.freq=nfreq(a.add,c.freq)}
-  archDue([c]);V.snap[c.id]=snapOf(c);if(V.newIds.has(c.id))statAdd(c,0,0,1);V.newIds.delete(c.id);toast('Next review: '+c.due);closeTab()}
+  archDue([c]);V.snap[c.id]=snapOf(c);if(V.newIds.has(c.id))statAdd(c,0,0,1);V.newIds.delete(c.id);trashFlag(c);toast('Next review: '+c.due);closeTab()}
 
 /* tabs */
 function closePv(){$('#pv').classList.remove('open');$('#psc').classList.remove('open')}
 function switchTo(id,noplay){V.lp=false;closePv();leave();V.cur=id;V.ci=0;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false;RS[id]={pi:-1,run:false};const c=cur();if(c){c.time=0;c.parts.forEach(p=>p.el=0);M.bpm=(c.parts[0]&&c.parts[0].bpm)||c.tempo||120;M.sub=c.sub||1}tabs();draw();
   if(c&&!noplay&&c.parts.length){const go=()=>playPart(0);c.message?alertBox(c.message,go):go()}}
 function showTab(id){V.lp=false;closePv();if(V.cur==id){draw();return}leave();V.cur=id;V.ci=0;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false;enter();tabs();draw()}
-function commit(){const c=cur();V.snap[c.id]=snapOf(c);if(V.newIds.has(c.id)&&!isInfoCard(c))statAdd(c,0,0,1);V.newIds.delete(c.id);toast('Saved');closeTab()}
+function commit(){const c=cur();V.snap[c.id]=snapOf(c);if(V.newIds.has(c.id)&&!isInfoCard(c))statAdd(c,0,0,1);V.newIds.delete(c.id);trashFlag(c);toast('Saved');closeTab()}
 async function closeCard(id=V.cur){if(dirty(id)&&!await ask('Discard unsaved changes?'))return;
   if(V.newIds.has(id))S.cards=S.cards.filter(c=>c.id!=id);else if(dirty(id))revert(id);closeTab(id)}
 function tabs(){const t=$('#top');t.innerHTML='';t.append(h('button',{cls:'chip'+(V.cur?'':' on'),onclick:lib},ic('menu',18),'Library'));V.tabs.forEach(id=>{const c=S.cards.find(x=>x.id==id);if(c)t.append(h('button',{cls:'chip'+(id==V.cur?' on':''),onclick:()=>showTab(id)},c.name||'Untitled',h('span',{cls:'tx',title:'Close card',onclick:e=>{e.stopPropagation();closeCard(id)}},ic('close',14))))});
   t.append(h('span',{style:'flex:1'}),h('button',{cls:'ib',id:'pz',title:'Pause all timers',style:'display:none',onclick:pauseAll},ic('pause',18)),h('button',{cls:'ib',title:'Audio library (shared by the whole deck)',onclick:audioLibDlg},ic('library_music',20)),btTopBtn(),h('button',{cls:'ib',title:'History — cards practiced today',onclick:()=>{hDay=0;historyModal()}},ic('history',20)),h('button',{cls:'ib',title:'Statistics',onclick:statsDeck},ic('bar_chart',20)),h('button',{cls:'ib',id:'sy',title:'OneDrive sync (right-click: sync log)',style:'display:none',onclick:syClick,oncontextmenu:e=>{e.preventDefault();syLogDlg()}},ic('cloud',20)),h('button',{cls:'ib',title:'Settings',onclick:settings},ic('settings',20)));pzUpd();syUi()}
-function closeTab(id=V.cur){btStopCard();const was=id==V.cur;if(was)stopRun();else if(RS[id])RS[id].run=false;delete RS[id];delete V.snap[id];delete V.mode[id];V.newIds.delete(id);V.tabs=V.tabs.filter(x=>x!=id);
+function closeTab(id=V.cur){btStopCard();if(V.trashAfter)V.trashAfter.delete(id);const was=id==V.cur;if(was)stopRun();else if(RS[id])RS[id].run=false;delete RS[id];delete V.snap[id];delete V.mode[id];V.newIds.delete(id);V.tabs=V.tabs.filter(x=>x!=id);
   if(was){V.cur=V.tabs.at(-1)||null;V.zoom=(cur()||{}).zoom||1;V.sel=null;V.drawer=false}save(id);if(was)enter();tabs();draw()}
 function defImgBlob(){const c=document.createElement('canvas');c.width=1000;c.height=520;const x=c.getContext('2d');x.fillStyle='#1c2024';x.fillRect(0,0,1000,520);
   const L=50,Rr=960,T=70,B=450,nf=15,fx=f=>L+f*(Rr-L)/nf;x.strokeStyle='#6b747d';
@@ -1217,7 +1219,9 @@ function editPanel(c){
     fld('Tags',tagsEd(c.tags,()=>save())),fld('Deck / Folder',h('button',{cls:'mb',onclick:()=>pickFolderDlg({title:'Deck and folder',deck:c.deck,folder:c.folder||null,onPick:(dk,fid)=>{c.deck=dk;c.folder=fid;archDue([c]);save();draw()}})},(()=>{const k=S.decks.find(x=>x.id==c.deck),f=S.folders.find(x=>x.id==c.folder),t=tone(c);return h('span',{style:t?'color:var('+(t=='info'?'--info':'--arch')+')':''},(k?k.name:'')+' / '+(f?fpath(f.id):'—'))})(),ic('folder',18))),
     fld('Algorithm',h('select',{onchange:e=>{c.algo=e.target.value;save();draw()}},S.algos.map(a=>h('option',{value:a.id,selected:a.id==c.algo},a.name)))),
     num('Step (frequency)','freq',0,999),hint,fld('Next review date',h('button',{cls:'mb',onclick:()=>datePick(c.due,v=>{c.due=v;save();draw()})},h('span',{},c.due),ic('today',18))),fld('Comment',h('textarea',{rows:3,value:c.comment,oninput:e=>{c.comment=e.target.value;save();cmtUpd(c)}})),fld('Message',h('textarea',{rows:3,value:c.message,oninput:e=>{c.message=e.target.value;save()}})),
-    h('button',{onclick:()=>dupCard(c.id)},ic('content_copy',18),'Duplicate card'),h('button',{onclick:async()=>{const tr=(FMAP().get(c.folder)||{}).trash;if(tr||V.newIds.has(c.id)){if(!await ask('Permanently delete this card together with all its files? This cannot be undone.'))return;archiveHist([c]);S.cards=S.cards.filter(x=>x.id!=c.id)}else{c.folder=trashOf(c.deck).id;archDue([c]);V.snap[c.id]=snapOf(c);save(c.id);toast('Moved to Trash')}closeTab()}},(FMAP().get(c.folder)||{}).trash?'Delete permanently':'Move to Trash')]}
+    (()=>{const BS='display:inline-flex;align-items:center;gap:6px',inTr=(FMAP().get(c.folder)||{}).trash,T=V.trashAfter||(V.trashAfter=new Set());
+      return h('div',{style:'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px'},h('button',{style:BS,onclick:()=>dupCard(c.id)},ic('content_copy',18),'Duplicate card'),h('button',{style:BS,onclick:async()=>{const tr=(FMAP().get(c.folder)||{}).trash;if(tr||V.newIds.has(c.id)){if(!await ask('Permanently delete this card together with all its files? This cannot be undone.'))return;archiveHist([c]);S.cards=S.cards.filter(x=>x.id!=c.id)}else{c.folder=trashOf(c.deck).id;archDue([c]);V.snap[c.id]=snapOf(c);save(c.id);toast('Moved to Trash')}closeTab()}},ic('delete',18),(FMAP().get(c.folder)||{}).trash?'Delete permanently':'Move to Trash'),
+        inTr?null:h('label',{style:'display:inline-flex;align-items:center;gap:6px;cursor:pointer',title:'The card is sent to Trash after you press Done / Again / Save; the session statistics are applied first'},h('input',{type:'checkbox',checked:T.has(c.id),onchange:e=>{e.target.checked?T.add(c.id):T.delete(c.id)}}),h('span',{cls:'mut'},'to Trash on Apply')))})()]}
 
 /* stage + toolbar */
 const rd=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
