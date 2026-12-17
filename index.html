@@ -1484,6 +1484,29 @@ async function syRec(st){const set=new Map();let u='/me/drive/items/'+st.root+'/
   while(u){const r=await gf(u);if(!r.ok)throw new Error('list '+r.status);const j=await r.json();for(const x of j.value)set.set(x.name,x.id);u=j['@odata.nextLink']||''}
   const miss=[];for(const c of S.cards){const e=st.cards[c.id];if(!e||!e.etag||st.dirty[c.id]||(V.tabs.includes(c.id)&&dirty(c.id)))continue;const i=set.get(nm(c.id));if(i)e.iid=i;else miss.push(c.id)}
   return set.size?miss:[]}
+/* --- meta merge helpers (v1.18): never lose stats / audio library / folders between devices --- */
+function syKn(o,st){const k={};(o.folders||[]).forEach(f=>k[f.id]=1);(o.decks||[]).forEach(d=>{k[d.id]=1;(d.afold||[]).forEach(f=>k[f.id]=1)});st.kn=k}
+function syMhist(n,o){if(!o)return;n.hist=mergeHist(n.hist,o.hist);n.base={sec:Math.max((n.base||{}).sec||0,(o.base||{}).sec||0),reps:Math.max((n.base||{}).reps||0,(o.base||{}).reps||0)}}
+/* local state is kept, the OneDrive copy (m) is merged into it */
+function syMergeMeta(m,st){const kn=st.kn||{},lu=st.lu=st.lu||{};let n=0;
+  (m.folders||[]).forEach(rf=>{const l=S.folders.find(x=>x.id==rf.id);if(l)syMhist(l,rf);else if(!kn[rf.id]){S.folders.push(rf);n++}});
+  (m.decks||[]).forEach(rd=>{const l=S.decks.find(x=>x.id==rd.id);if(!l){if(!kn[rd.id]){S.decks.push(rd);n++}return}syMhist(l,rd);
+    const al=l.alib=l.alib||[],af=l.afold=l.afold||[];
+    (rd.afold||[]).forEach(f=>{if(!kn[f.id]&&!af.some(x=>x.id==f.id)){af.push(f);n++}});
+    (rd.alib||[]).forEach(a=>{if(!a.id)return;const x=al.find(y=>y.id==a.id);
+      if(x){if(a.fid&&!x.fid&&af.some(f=>f.id==a.fid)){x.fid=a.fid;n++}}
+      else if(!lu[a.id]){al.push(a);n++}
+      st.up[a.id]=1});
+    if(!l.asel&&rd.asel)l.asel=rd.asel});
+  (m.decks||[]).forEach(rd=>(rd.alib||[]).forEach(a=>{if(a.id)lu[a.id]=1}));
+  S.presets=S.presets||[];(m.presets||[]).forEach(p=>{if(!S.presets.some(x=>x.id==p.id))S.presets.push(p)});
+  syKn(m,st);return n}
+/* OneDrive copy wins, but things that exist only here (created while sync was off) are kept */
+function syLocalExtras(lf,ldk,st){const kn=st.kn||{};let n=0;
+  lf.forEach(f=>{if(!kn[f.id]&&!S.folders.some(x=>x.id==f.id)){S.folders.push(f);n++}});
+  ldk.forEach(d0=>{const r=S.decks.find(x=>x.id==d0.id);if(!r){if(!kn[d0.id]){S.decks.push(d0);n++}return}
+    const af=r.afold=r.afold||[];(d0.afold||[]).forEach(f=>{if(!kn[f.id]&&!af.some(x=>x.id==f.id)){af.push(f);n++}})});
+  return n}
 /* --- pull --- */
 async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed since the last sync':'Pull: first sync — reading the full OneDrive listing');let u=st.delta||('/me/drive/items/'+st.root+'/delta'),items=[],nd='';
   while(u){const r=await gf(u);if(r.status==410){syLog('OneDrive reset the change token — re-reading the full listing','warn');st.delta='';return syPull(st)}if(!r.ok)throw new Error('delta '+r.status);const j=await r.json();items.push(...j.value);u=j['@odata.nextLink']||'';nd=j['@odata.deltaLink']||nd}
@@ -1498,15 +1521,15 @@ async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed sin
   syLog('Pull: '+items.length+' item(s) reported by OneDrive, '+dl.length+' card file(s) to download'+(fx.meta?', folders/settings changed':'')+(fx.legacy?', history changed':''));if(first)st.rec=2;else if(rec||st.rec!==2){syLog('Checking for cards deleted on OneDrive…');const ms=await syRec(st);if(ms.length)syLog(ms.length+' card(s) no longer exist on OneDrive','warn');gone.push(...ms);st.rec=2}
   let ch=0;
   for(const k of ['meta','legacy']){const it=fx[k];if(!it)continue;const e=st.fx[k],rm=Date.parse(it.lastModifiedDateTime)||0;
-    if(e.dirty&&e.etag&&e.mod>rm){syLog('Kept local '+(k=='meta'?'folders and settings':'practice history')+' (changed here after the OneDrive copy)','warn');e.etag=it.eTag;continue}
     const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const m=await r.json();
+    if(e.dirty&&e.etag&&e.mod>rm){if(k=='meta'){const x=syMergeMeta(m,st);syLog('Merged OneDrive '+'folders and settings'+' into the local copy (statistics, audio library'+(x?', '+x+' new item(s)':'')+')','warn')}else{S.legacy=mergeLegacy(S.legacy,m);syLog('Merged OneDrive practice history into the local copy','warn')}e.etag=it.eTag;e.dirty=1;e.mod=Date.now();ch=1;continue}
     if(k=='meta'&&S.folders.length>5&&(m.folders||[]).length<S.folders.length/2&&!await ask('The OneDrive copy has far fewer folders ('+(m.folders||[]).length+' vs '+S.folders.length+' here). Replace the folders here with it?')){e.etag=it.eTag;e.dirty=1;e.mod=Date.now();continue}
-    if(k=='meta'){const lf=S.folders,ldk=S.decks;S.folders=m.folders||[];st.lu=st.lu||{};const ld=S.decks;S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.decks.forEach(k2=>(k2.alib||[]).forEach(a=>{if(a.id){st.up[a.id]=1;st.lu[a.id]=1}}));let kept=0;if(S.decks!==ld)ld.forEach(k0=>{const r=S.decks.find(x=>x.id==k0.id);if(r)(k0.alib||[]).forEach(a=>{if(a.id&&!st.lu[a.id]&&!(r.alib||[]).some(x=>x.id==a.id)){(r.alib=r.alib||[]).push(a);kept++}})});{const mh=(n,o)=>{if(o&&(o.hist||n.hist)){n.hist=mergeHist(n.hist,o.hist);const b=Math.max((n.base||{}).sec||0,(o.base||{}).sec||0),r=Math.max((n.base||{}).reps||0,(o.base||{}).reps||0);n.base={sec:b,reps:r}}};S.folders.forEach(n=>mh(n,lf.find(x=>x.id==n.id)));S.decks.forEach(n=>mh(n,ldk.find(x=>x.id==n.id)))}S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta());if(kept){e.dirty=1;e.mod=Date.now();syLog('Kept '+kept+' local audio library file(s) missing from OneDrive settings','warn')}}
+    if(k=='meta'){const lf=S.folders,ldk=S.decks;S.folders=m.folders||[];st.lu=st.lu||{};const ld=S.decks;S.decks=m.decks&&m.decks.length?m.decks:S.decks;S.decks.forEach(k2=>(k2.alib||[]).forEach(a=>{if(a.id){st.up[a.id]=1;st.lu[a.id]=1}}));let kept=0;if(S.decks!==ld)ld.forEach(k0=>{const r=S.decks.find(x=>x.id==k0.id);if(r)(k0.alib||[]).forEach(a=>{if(a.id&&!st.lu[a.id]&&!(r.alib||[]).some(x=>x.id==a.id)){(r.alib=r.alib||[]).push(a);kept++}})});{const mh=(n,o)=>{if(o&&(o.hist||n.hist)){n.hist=mergeHist(n.hist,o.hist);const b=Math.max((n.base||{}).sec||0,(o.base||{}).sec||0),r=Math.max((n.base||{}).reps||0,(o.base||{}).reps||0);n.base={sec:b,reps:r}}};S.folders.forEach(n=>mh(n,lf.find(x=>x.id==n.id)));S.decks.forEach(n=>mh(n,ldk.find(x=>x.id==n.id)))}kept+=syLocalExtras(lf,ldk,st);syKn(m,st);S.presets=m.presets||[];S.algos=m.algos||S.algos;S.set=Object.assign({},S.set,m.set);e.h=hs(syMeta());if(kept){e.dirty=1;e.mod=Date.now();syLog('Kept '+kept+' local item(s) (audio library / folders) missing from OneDrive settings','warn')}}
     else{S.legacy=mergeLegacy(S.legacy,m);e.h=hs(JSON.stringify(m))}
     syLog('↓ '+(k=='meta'?'folders and settings':'practice history')+' updated from OneDrive','dl');const kd=k=='legacy'&&e.h!==hs(JSON.stringify(S.legacy));e.etag=it.eTag;e.mod=kd?Date.now():rm;e.dirty=kd?1:0;ch=1}
   let n=0,perr=null;try{await pool(dl,6,async it=>{const r=await gf('/me/drive/items/'+it.id+'/content');if(!r.ok)throw new Error('get '+r.status);const c=await r.json(),id=c.id,e=st.cards[id]||(st.cards[id]={etag:'',h:'',mod:0}),rm=Date.parse(it.lastModifiedDateTime)||0;
     SY.msg='Downloading '+(++n)+' / '+dl.length;syUi('syncing');
-    if(st.dirty[id]&&e.etag&&e.mod>rm){syLog('Kept local “'+(c.name||'Untitled')+'” (changed here after the OneDrive copy)','warn');e.etag=it.eTag;return}
+    if(st.dirty[id]&&e.etag&&e.mod>rm){const j=S.cards.findIndex(x=>x.id==id);if(j>=0){statsMerge(S.cards[j],c);applied.push(id)}syLog('Kept local “'+(c.name||'Untitled')+'” (changed here after the OneDrive copy), statistics merged','warn');e.etag=it.eTag;return}
     if(V.tabs.includes(id)&&dirty(id)){syLog('“'+(c.name||'Untitled')+'” is open with unsaved edits — kept the local version','warn');st.dirty[id]=1;e.mod=Date.now();e.etag=it.eTag;return}
     const i=S.cards.findIndex(x=>x.id==id);let ex=0;if(i>=0){const sg=z=>JSON.stringify(z.hist||{})+(z.count||0)+(z.total||0),b0=sg(c);statsMerge(c,S.cards[i]);ex=b0!==sg(c)}if(i<0)S.cards.push(c);else S.cards[i]=c;e.etag=it.eTag;e.iid=it.id;if(ex){st.dirty[id]=1;e.mod=Date.now()}else{e.mod=rm;delete st.dirty[id]}applied.push(id);syCap('dl','↓ '+(c.name||'Untitled')+(i<0?' (new)':''),'dl');
     [...(c.imgs||[]),...(c.auds||[])].forEach(m=>{if(m.id)st.up[m.id]=1})})}catch(e){perr=e;syLog('Download failed: '+(e.message||e),'err')}syCapEnd('dl','card(s) downloaded');
@@ -1519,6 +1542,8 @@ async function syPull(st){syLog(st.delta?'Pull: asking OneDrive what changed sin
 async function syPush(st){
   for(const c of S.cards){const e=st.cards[c.id];if(!e||(!e.etag&&!st.dirty[c.id])){(st.cards[c.id]=e||{etag:'',h:'',mod:Date.now()});st.dirty[c.id]=1}}
   if(!st.fx.meta.etag&&!st.fx.meta.dirty){st.fx.meta.dirty=1;st.fx.meta.mod=Date.now()}
+  if(st.fx.meta.etag&&!st.fx.meta.dirty&&st.fx.meta.h!==hs(syMeta())){st.fx.meta.dirty=1;st.fx.meta.mod=Date.now()}
+  if(S.legacy&&st.fx.legacy.etag&&!st.fx.legacy.dirty&&st.fx.legacy.h!==hs(JSON.stringify(S.legacy))){st.fx.legacy.dirty=1;st.fx.legacy.mod=Date.now()}
   if(S.legacy&&!st.fx.legacy.etag&&!st.fx.legacy.dirty){st.fx.legacy.dirty=1;st.fx.legacy.mod=Date.now()}
   const ids=Object.keys(st.dirty),dl=Object.keys(st.del);let n=0;const tot=ids.length+dl.length;syLog('Push: '+ids.length+' card(s) to upload, '+dl.length+' to delete'+(st.fx.meta.dirty?', folders/settings':'')+(st.fx.legacy.dirty?', history':''));
   await pool(dl,4,async id=>{const r=await gf('/me/drive/special/approot:/'+nm(id),{method:'DELETE'});if(r.ok||r.status==404){delete st.del[id];syCap('ul','✕ deleted on OneDrive: '+id+(r.status==404?' (already gone)':''),'up')}else throw new Error('del '+r.status)});
@@ -1528,7 +1553,7 @@ async function syPush(st){
     syCap('ul','↑ '+(rec.name||'Untitled'),'up');if(e){e.etag=it.eTag;e.iid=it.id;e.h=hs(js);if(e.mod===m0)delete st.dirty[id]}
     SY.msg='Uploading '+(++n+dl.length)+' / '+tot;syUi('syncing');if(n%50==0)syPut(st)});
   st.lu=st.lu||{};for(const dk of S.decks)for(const m of dk.alib||[]){if(m.id&&!st.lu[m.id]){const b=await mGet0(m.id);if(b){syCap('md','↑ audio library file '+(b.size<1048576?Math.round(b.size/1024)+' KB':(b.size/1048576).toFixed(1)+' MB'),'up');await gput(mn(m.id),b);st.up[m.id]=1;st.lu[m.id]=1}}}
-  syCapEnd('md','media file(s) uploaded');syCapEnd('ul','card(s) uploaded or deleted');for(const k of ['meta','legacy']){const e=st.fx[k];if(!e.dirty)continue;const js=k=='meta'?syMeta():JSON.stringify(S.legacy||null),it=await gput(k+'.json',new Blob([js],{type:'application/json'}));e.etag=it.eTag;e.h=hs(js);e.dirty=0;syLog('↑ '+(k=='meta'?'folders and settings':'practice history')+' uploaded','up')}}
+  syCapEnd('md','media file(s) uploaded');syCapEnd('ul','card(s) uploaded or deleted');for(const k of ['meta','legacy']){const e=st.fx[k];if(!e.dirty)continue;const js=k=='meta'?syMeta():JSON.stringify(S.legacy||null),it=await gput(k+'.json',new Blob([js],{type:'application/json'}));e.etag=it.eTag;e.h=hs(js);e.dirty=0;if(k=='meta')syKn(S,st);syLog('↑ '+(k=='meta'?'folders and settings':'practice history')+' uploaded','up')}}
 async function syncRun(why){if(window.ACTIVE===false)return;const st=SY.st;if(!st||!st.on)return;if(SY.busy){if(why=='manual')syLog('A sync is already running — please wait');return SY.busy}if(!navigator.onLine){syLog('Offline — sync postponed','warn');syUi('offline');return}
   SY.busy=(async()=>{const t0=Date.now(),man=why=='manual';SY.n={ul:0,md:0,dl:0};SY.buf=[];SY.act=0;
     try{syUi('syncing');SY.msg='Syncing…';syLog('── Sync started'+(why?' ('+why+')':'')+' ──');
