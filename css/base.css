@@ -1,0 +1,365 @@
+/* base.css — Variables, reset, form controls, main layout, stage, dialogs, toast */
+
+@keyframes syp {
+  50% {
+    opacity: 0.35;
+  }
+}
+:root {
+  --arch: #d9a441;
+  --arch-t: rgba(217, 164, 65, 0.18);
+  --info: #4aa3ff;
+  --info-t: rgba(74, 163, 255, 0.18);
+  --bg: #0f1114;
+  --s1: #171a1e;
+  --s2: #1f2328;
+  --s3: #2a2f35;
+  --fg: #e6e8eb;
+  --mut: #8b929a;
+  --pri: #8ee59b;
+  --tone: rgba(142, 229, 155, 0.16);
+  --err: #ff8a80;
+  color-scheme: dark;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    14px/1.4 Roboto,
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+svg {
+  flex: none;
+  display: block;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--s3);
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--pri);
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 8px 16px;
+  transition:
+    filter 0.15s,
+    background 0.15s;
+}
+button:hover {
+  filter: brightness(1.25);
+}
+button.g {
+  background: var(--tone);
+  color: var(--pri);
+}
+button.d {
+  color: var(--err);
+}
+.mut {
+  color: var(--mut);
+}
+.tb,
+.ib,
+.k {
+  background: none;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.ib,
+.k {
+  width: 32px;
+  height: 32px;
+}
+.tb.g,
+.ib.g {
+  background: var(--tone);
+  color: var(--pri);
+}
+.tb:hover,
+.ib:hover,
+.k:hover {
+  background: var(--s3);
+  filter: none;
+}
+#top {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  flex: none;
+  align-items: center;
+}
+.chip {
+  background: var(--s2);
+  white-space: nowrap;
+}
+.chip.on {
+  background: var(--tone);
+  color: var(--pri);
+}
+#root {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  min-height: 0;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+#left {
+  background: var(--s1);
+  border-radius: 24px;
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.box {
+  background: var(--s2);
+  border-radius: 20px;
+  padding: 14px;
+}
+.box h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--pri);
+  font-weight: 500;
+}
+.box b {
+  color: var(--pri);
+  font-weight: 400;
+}
+.pr {
+  background: var(--s2);
+  border-radius: 16px;
+  padding: 8px 12px;
+}
+.pr.on {
+  background: var(--s3);
+  box-shadow: inset 0 0 0 2px var(--pri);
+}
+.pn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 32px;
+}
+.pc {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 6px 6px 14px;
+  background: var(--s2);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.ar.on {
+  background: var(--s3);
+}
+.ar > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ar > .k,
+.ar > #x {
+  flex: none;
+}
+audio {
+  width: 100%;
+  height: 40px;
+}
+input[type='range'] {
+  accent-color: var(--pri);
+  background: none;
+  padding: 0;
+}
+#mainc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+#stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  min-height: 0;
+}
+.iw {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.iw img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 170px);
+  border-radius: 12px;
+  box-shadow: 0 4px 24px #0008;
+}
+.iw canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.iw canvas.on {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+#tbar {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 12px;
+  flex-wrap: wrap;
+  background: var(--s2);
+  border-radius: 28px;
+  align-self: center;
+  margin-top: 10px;
+}
+.f {
+  display: block;
+  margin-bottom: 10px;
+}
+.f > span:first-child {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+  margin: 0 0 4px 4px;
+}
+.f .num {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.f input,
+.f select,
+.f textarea {
+  width: 100%;
+}
+.mb {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(--s2);
+}
+dialog {
+  background: var(--s1);
+  color: var(--fg);
+  border: 0;
+  border-radius: 28px;
+  padding: 20px;
+  width: min(440px, 94vw);
+  max-height: 90vh;
+  box-shadow: 0 8px 40px #000a;
+}
+dialog::backdrop {
+  background: #000b;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ck {
+  display: inline-block;
+  width: 48%;
+  padding: 4px 0;
+}
+.fi {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.fi:hover {
+  background: var(--s2);
+}
+.fi.on {
+  background: var(--tone);
+  color: var(--pri);
+}
+.tile {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--s2);
+  border-radius: 16px;
+  padding: 8px 8px 8px 14px;
+  margin-top: 8px;
+}
+.tile div {
+  flex: 1;
+}
+#toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--s3);
+  padding: 10px 16px;
+  border-radius: 12px;
+  display: none;
+  box-shadow: 0 4px 20px #000a;
+}
