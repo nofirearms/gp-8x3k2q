@@ -25,8 +25,11 @@ function switchTo(id, noplay) {
   tabs();
   draw();
   if (c && !noplay && c.parts.length) {
-    const go = () => playPart(0);
-    c.message ? alertBox(c.message, go) : go();
+    const go = () => playPart(0),
+      fm = ((FMAP().get(c.folder) || {}).message || '').trim(),
+      cm = (c.message || '').trim(),
+      step2 = () => (cm ? alertBox(cm, go) : go());
+    fm ? alertBox(fm, step2) : step2();
   }
 }
 function showTab(id) {

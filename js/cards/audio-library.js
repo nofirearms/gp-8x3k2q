@@ -12,12 +12,23 @@ function statsFolder(f) {
   const ids = new Set(sub(f.id));
   statsModal(f.name, f, false, S.cards.filter(c => ids.has(c.folder) && !isInfoCard(c)).length);
 }
+function cmtParts(c) {
+  const fm = ((FMAP().get(c.folder) || {}).message || '').trim(),
+    cm = (c.message || '').trim();
+  return [
+    c.comment ? h('div', {}, c.comment) : null,
+    fm ? h('div', {cls: 'cmsg'}, fm) : null,
+    cm ? h('div', {cls: 'cmsg'}, cm) : null
+  ].filter(Boolean);
+}
 function cmtBox(c) {
-  return c.comment ? h('div', {id: 'cmt'}, c.comment) : null;
+  const p = cmtParts(c);
+  return p.length ? h('div', {id: 'cmt'}, ...p) : null;
 }
 function cmtUpd(c) {
   let e = $('#cmt');
-  if (!c.comment) {
+  const p = cmtParts(c);
+  if (!p.length) {
     if (e) e.remove();
     return;
   }
@@ -27,7 +38,7 @@ function cmtUpd(c) {
     e = h('div', {id: 'cmt'});
     t.before(e);
   }
-  e.textContent = c.comment;
+  e.replaceChildren(...p);
 }
 let LAP = null,
   LIBSEL = null;

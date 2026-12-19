@@ -451,18 +451,18 @@ function folderDlg(f, isNew) {
       )
     ),
     fld(
-      'Default card name',
-      h('input', {
-        value: f.cardName || '',
-        placeholder: 'Name for new cards in this folder',
-        oninput: e => {
-          f.cardName = e.target.value;
-        }
-      })
-    ),
-    fld(
       'Tags',
       tagsEd(f.tags, () => save())
+    ),
+    fld(
+      'Message (shown when training starts on any card in this folder)',
+      h('textarea', {
+        rows: 3,
+        value: f.message || '',
+        oninput: e => {
+          f.message = e.target.value;
+        }
+      })
     ),
     fld(
       'State',
@@ -487,6 +487,16 @@ function folderDlg(f, isNew) {
         },
         S.decks.map(k => h('option', {value: k.id, selected: k.id == f.deck}, k.name))
       )
+    ),
+    fld(
+      'Default card name',
+      h('input', {
+        value: f.cardName || '',
+        placeholder: 'Name for new cards in this folder',
+        oninput: e => {
+          f.cardName = e.target.value;
+        }
+      })
     ),
     fld(
       'Default training preset for new cards',

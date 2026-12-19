@@ -19,8 +19,7 @@ function trainPanel(c) {
     h('div', {}, 'Last training · ', h('b', {}, rel(c.last))),
     h('div', {}, 'Created · ', h('b', {}, new Date(c.created).toLocaleString())),
     h('div', {}, 'Training time · ', h('b', {id: 'ti'}, hms(c.time))),
-    h('div', {}, 'Total training time · ', h('b', {id: 'to'}, hms(c.total))),
-    c.message && h('div', {style: 'margin-top:6px;font-style:italic'}, c.message)
+    h('div', {}, 'Total training time · ', h('b', {id: 'to'}, hms(c.total)))
   );
   const partDlg = (p, i) =>
     itemDlg(
@@ -614,6 +613,7 @@ function editPanel(c) {
         oninput: e => {
           c.message = e.target.value;
           save();
+          cmtUpd(c);
         }
       })
     ),

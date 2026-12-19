@@ -100,9 +100,87 @@ const BT = (() => {
       bass: 'finger',
       keys: 'wurli',
       t: 'Cm9 | F13 | Bbmaj9 | Ebmaj9\nAm7b5 | D7alt | Gm9 | Gm9'
+    },
+    neosoul: {
+      label: 'Neo-soul — lazy groove',
+      bpm: 76,
+      kit: 'boombap',
+      bass: 'finger',
+      keys: 'rhodes',
+      t: 'Abmaj9 | Gm9 C13 | Fm9 | Bb13 Ebmaj9\nAbmaj9 | Gm9 C13 | Fm9 Bb13 | Ebmaj9'
+    },
+    rnb: {
+      label: 'R&B — modern (808)',
+      bpm: 68,
+      kit: 'e808',
+      bass: 'synth',
+      keys: 'rhodes',
+      t: 'Cm9 | Abmaj9 | Ebmaj9 | Bb13'
+    },
+    trap: {
+      label: 'Trap',
+      bpm: 140,
+      kit: 'e808',
+      bass: 'synth',
+      keys: 'pad',
+      t: 'Cm9 | Abmaj9 | Fm9 | G7alt'
+    },
+    house: {
+      label: 'Deep house',
+      bpm: 124,
+      kit: 'tight',
+      bass: 'synth',
+      keys: 'piano',
+      t: 'Am9 | Dm9 | Fmaj9 | G13'
+    },
+    garage: {
+      label: 'UK garage — 2-step',
+      bpm: 132,
+      kit: 'tight',
+      bass: 'synth',
+      keys: 'rhodes',
+      t: 'Ebmaj9 | Dm9 | Cm9 | Bbmaj9'
+    },
+    dnb: {
+      label: 'Drum & bass — liquid',
+      bpm: 172,
+      kit: 'tight',
+      bass: 'synth',
+      keys: 'pad',
+      t: 'Dm9 | Bbmaj9 | Fmaj9 | C13'
+    },
+    amapiano: {
+      label: 'Amapiano',
+      bpm: 112,
+      kit: 'tight',
+      bass: 'synth',
+      keys: 'piano',
+      t: 'Fm9 | Dbmaj9 | Abmaj9 | Eb13'
+    },
+    afrobeats: {
+      label: 'Afrobeats',
+      bpm: 104,
+      kit: 'tight',
+      bass: 'finger',
+      keys: 'rhodes',
+      t: 'Gm9 | Ebmaj7 | Bbmaj7 | F9'
     }
   };
-  const HUM = {lofi: 0.024, hiphop: 0.012, ballad: 0.012, club: 0.004};
+  const MODS = ['neosoul', 'rnb', 'trap', 'house', 'garage', 'dnb', 'amapiano', 'afrobeats'];
+  const HUM = {
+    lofi: 0.024,
+    hiphop: 0.012,
+    ballad: 0.012,
+    club: 0.004,
+    neosoul: 0.022,
+    rnb: 0.006,
+    trap: 0.002,
+    house: 0.003,
+    garage: 0.006,
+    dnb: 0.002,
+    amapiano: 0.005,
+    afrobeats: 0.008
+  };
   const DEG = {1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 12, 9: 14, 10: 16, 11: 17, 12: 19, 13: 21};
   /* "b3b79" (degrees) or "Eb Bb D" (notes): voices keep the written order, each one is the nearest above the previous -> semitones above the root */
   function parseVoicing(str, r) {
@@ -220,7 +298,7 @@ const BT = (() => {
     }
     const [, i3, i5, i7] = c.iv;
     const o = [i3, i7, c.ext, i5];
-    if (st === 'fusion' || st === 'nujazz' || st === 'club' || st === 'lofi') o.push(i3 === 3 ? 17 : 21);
+    if (['fusion', 'nujazz', 'club', 'lofi', 'neosoul', 'rnb', 'garage', 'dnb', 'amapiano'].includes(st)) o.push(i3 === 3 ? 17 : 21);
     let prev = 0,
       out = [];
     o.forEach((x, k) => {
@@ -931,6 +1009,373 @@ const BT = (() => {
       [14, 0.55, 3]
     ]
   ];
+  /* modern styles: each one is a small recipe (drums + bass + keys) on the same 16-step grid */
+  function modPlan(st, x) {
+    const {add, T, bassPat, keyPat, fill} = x,
+      Kk = (q, v = 0.9, sw = 0) => add(T(q, sw), t => D.k(t, v)),
+      Sn = (q, v = 0.85, sw = 0) => add(T(q, sw), t => D.sn(t, v)),
+      Ht = (q, v, sw = 0, d = 0.04) => add(T(q, sw), t => D.hat(t, v, d)),
+      Oh = (q, v, sw = 0) => add(T(q, sw), t => D.oh(t, v)),
+      Rm = (q, v, sw = 0) => add(T(q, sw), t => D.rim(t, v)),
+      roll = (k0, n, v) => {
+        for (let i = 0; i < n && k0 + i < 48; i++) add(k0 + i, t => D.hat(t, v * (0.6 + 0.08 * i), 0.03));
+      };
+    if (st === 'neosoul') {
+      const sw = 1;
+      pick([
+        [0, 7, 10],
+        [0, 6, 10, 13],
+        [0, 10, 14]
+      ]).forEach(q => Kk(q, 0.85, sw));
+      [4, 12].forEach(q => Sn(q, 0.75, sw));
+      [7, 9, 15].forEach(q => R() < 0.5 && Sn(q, 0.17, sw));
+      for (let q = 0; q < 16; q += 2) Ht(q, q % 4 === 0 ? 0.32 : 0.22, sw);
+      for (let q = 1; q < 16; q += 2) if (R() < 0.3) Ht(q, 0.14, sw);
+      bassPat(
+        pick([
+          [
+            [0, 'r', 1],
+            [3, 'r', 0.5],
+            [6, '5', 0.7],
+            [10, 'r', 0.8],
+            [14, '7', 0.5]
+          ],
+          [
+            [0, 'r', 1],
+            [5, '3', 0.6],
+            [7, '5', 0.7],
+            [10, 'o', 0.8],
+            [13, 'r', 0.6]
+          ],
+          [
+            [0, 'r', 1],
+            [6, 'r', 0.7],
+            [8, '7', 0.6],
+            [11, '5', 0.7],
+            [14, 'ap', 0.6]
+          ]
+        ]),
+        sw
+      );
+      keyPat(
+        pick([
+          [
+            [0, 0.6, 6],
+            [6, 0.55, 3],
+            [10, 0.6, 5]
+          ],
+          [
+            [2, 0.6, 4],
+            [7, 0.55, 3],
+            [11, 0.6, 5]
+          ],
+          [
+            [0, 0.6, 3],
+            [3, 0.5, 2],
+            [8, 0.6, 4],
+            [12, 0.55, 4]
+          ]
+        ]),
+        sw
+      );
+      fill();
+    } else if (st === 'rnb') {
+      pick([
+        [0, 7, 10],
+        [0, 3, 10, 14],
+        [0, 10],
+        [0, 6, 10]
+      ]).forEach(q => Kk(q, 0.9));
+      [4, 12].forEach(q => Sn(q, 0.9));
+      for (let q = 0; q < 16; q += 2) Ht(q, q % 4 === 0 ? 0.3 : 0.22);
+      if (R() < 0.35) roll(40, 3, 0.3);
+      if (R() < 0.2) roll(20, 3, 0.28);
+      bassPat(
+        pick([
+          [
+            [0, 'r', 1],
+            [10, 'r', 0.9]
+          ],
+          [
+            [0, 'r', 1],
+            [6, 'r', 0.7],
+            [10, '5', 0.8],
+            [14, 'r', 0.6]
+          ],
+          [
+            [0, 'r', 1],
+            [3, 'o', 0.6],
+            [10, 'r', 0.9],
+            [13, '5', 0.6]
+          ]
+        ])
+      );
+      keyPat(
+        pick([
+          [
+            [0, 0.5, 8],
+            [8, 0.5, 8]
+          ],
+          [
+            [0, 0.55, 6],
+            [6, 0.5, 4],
+            [10, 0.55, 6]
+          ],
+          [
+            [2, 0.55, 4],
+            [8, 0.5, 4],
+            [12, 0.55, 4]
+          ]
+        ])
+      );
+      fill();
+    } else if (st === 'trap') {
+      const ks = pick([
+        [0, 10],
+        [0, 7, 10, 14],
+        [0, 3, 10, 13],
+        [0, 6, 11]
+      ]);
+      ks.forEach(q => Kk(q, 0.95));
+      bassPat(ks.map((q, i) => [q, i && R() < 0.25 ? '5' : 'r', i ? 0.9 : 1]));
+      Sn(8, 0.95);
+      for (let q = 0; q < 16; q++)
+        if (R() > 0.12) Ht(q, q % 4 === 0 ? 0.5 : q % 2 === 0 ? 0.34 : 0.2, 0, 0.03);
+      if (R() < 0.5) roll(42, 6, 0.34);
+      if (R() < 0.3) roll(18, 3, 0.3);
+      if (R() < 0.4) Oh(7, 0.4);
+      keyPat(
+        pick([
+          [[0, 0.5, 15]],
+          [
+            [0, 0.5, 6],
+            [8, 0.45, 6]
+          ],
+          [
+            [0, 0.5, 3],
+            [6, 0.45, 3],
+            [10, 0.5, 3]
+          ]
+        ])
+      );
+    } else if (st === 'house') {
+      [0, 4, 8, 12].forEach(q => Kk(q, 0.9));
+      [4, 12].forEach(q => Sn(q, 0.65));
+      [2, 6, 10, 14].forEach(q => Oh(q, 0.45));
+      for (let q = 1; q < 16; q += 2) if (R() < 0.6) Ht(q, 0.2, 1);
+      bassPat(
+        pick([
+          [
+            [2, 'r', 0.9],
+            [6, 'o', 0.8],
+            [10, 'r', 0.9],
+            [14, '5', 0.7]
+          ],
+          [
+            [0, 'r', 0.7],
+            [3, 'r', 0.6],
+            [6, 'o', 0.8],
+            [8, 'r', 0.7],
+            [11, 'r', 0.6],
+            [14, 'o', 0.8]
+          ]
+        ])
+      );
+      keyPat(
+        pick([
+          [
+            [2, 0.6, 2],
+            [6, 0.55, 2],
+            [9, 0.6, 2],
+            [14, 0.55, 3]
+          ],
+          [
+            [3, 0.6, 3],
+            [6, 0.5, 2],
+            [11, 0.6, 3],
+            [14, 0.5, 2]
+          ]
+        ])
+      );
+      fill();
+    } else if (st === 'garage') {
+      const sw = 1;
+      pick([
+        [0, 10],
+        [0, 6, 10],
+        [0, 9, 11]
+      ]).forEach(q => Kk(q, 0.9, sw));
+      [4, 12].forEach(q => Sn(q, 0.85, sw));
+      [7, 15].forEach(q => R() < 0.4 && Sn(q, 0.16, sw));
+      for (let q = 0; q < 16; q += 2) Ht(q, q % 4 === 0 ? 0.38 : 0.3, sw);
+      for (let q = 1; q < 16; q += 2) if (R() < 0.45) Ht(q, 0.18, sw);
+      if (R() < 0.5) Oh(14, 0.5, sw);
+      bassPat(
+        pick([
+          [
+            [0, 'r', 1],
+            [6, '5', 0.7],
+            [10, 'r', 0.8],
+            [13, 'o', 0.6]
+          ],
+          [
+            [0, 'r', 1],
+            [3, 'r', 0.5],
+            [10, 'o', 0.8],
+            [14, '5', 0.6]
+          ]
+        ]),
+        sw
+      );
+      keyPat(
+        pick([
+          [
+            [3, 0.6, 3],
+            [7, 0.55, 2],
+            [10, 0.6, 4]
+          ],
+          [
+            [0, 0.55, 3],
+            [6, 0.6, 3],
+            [11, 0.55, 4]
+          ]
+        ]),
+        sw
+      );
+      fill();
+    } else if (st === 'dnb') {
+      pick([
+        [0, 10],
+        [0, 6, 10],
+        [0, 10, 11]
+      ]).forEach(q => Kk(q, 0.9));
+      [4, 12].forEach(q => Sn(q, 0.9));
+      [7, 15].forEach(q => R() < 0.3 && Sn(q, 0.18));
+      for (let q = 0; q < 16; q += 2) Ht(q, q % 4 === 0 ? 0.4 : 0.3);
+      if (R() < 0.5) Oh(14, 0.4);
+      bassPat(
+        pick([
+          [
+            [0, 'r', 1],
+            [6, 'o', 0.7],
+            [10, 'r', 0.9]
+          ],
+          [
+            [0, 'r', 1],
+            [3, 'r', 0.5],
+            [10, '5', 0.8],
+            [13, 'r', 0.6]
+          ],
+          [
+            [0, 'r', 1],
+            [8, 'o', 0.8],
+            [11, '7', 0.6]
+          ]
+        ])
+      );
+      keyPat(
+        pick([
+          [
+            [0, 0.5, 8],
+            [8, 0.5, 8]
+          ],
+          [[0, 0.5, 16]],
+          [
+            [0, 0.5, 6],
+            [6, 0.5, 3],
+            [10, 0.5, 6]
+          ]
+        ])
+      );
+      fill();
+    } else if (st === 'amapiano') {
+      [0, 4, 8, 12].forEach(q => Kk(q, 0.7));
+      [4, 12].forEach(q => Sn(q, 0.55));
+      for (let q = 0; q < 16; q++) Ht(q, q % 4 === 2 ? 0.3 : q % 2 ? 0.18 : 0.12, 0, 0.03);
+      if (R() < 0.5) Rm(14, 0.4);
+      bassPat(
+        pick([
+          [
+            [0, 'r', 0.7],
+            [3, 'r', 0.9],
+            [6, '5', 0.8],
+            [8, 'r', 0.7],
+            [11, 'o', 0.9],
+            [14, '5', 0.7]
+          ],
+          [
+            [0, 'r', 0.8],
+            [3, 'r', 0.9],
+            [7, '3', 0.7],
+            [10, 'r', 0.8],
+            [13, '5', 0.8]
+          ]
+        ])
+      );
+      keyPat(
+        pick([
+          [
+            [0, 0.6, 3],
+            [3, 0.5, 2],
+            [6, 0.6, 3],
+            [10, 0.55, 2],
+            [13, 0.5, 3]
+          ],
+          [
+            [2, 0.6, 3],
+            [6, 0.55, 3],
+            [8, 0.6, 2],
+            [12, 0.55, 4]
+          ]
+        ])
+      );
+    } else {
+      /* afrobeats */
+      pick([
+        [0, 7, 10],
+        [0, 6, 10],
+        [0, 3, 7, 10]
+      ]).forEach(q => Kk(q, 0.85));
+      Sn(12, 0.8);
+      [3, 6, 11, 14].forEach(q => Rm(q, 0.45));
+      for (let q = 0; q < 16; q++) if (R() < 0.85) Ht(q, q % 4 === 0 ? 0.35 : q % 2 === 0 ? 0.25 : 0.15);
+      bassPat(
+        pick([
+          [
+            [0, 'r', 1],
+            [3, 'r', 0.6],
+            [6, '5', 0.7],
+            [10, 'r', 0.9],
+            [12, '7', 0.6]
+          ],
+          [
+            [0, 'r', 1],
+            [7, '5', 0.7],
+            [10, 'o', 0.8],
+            [14, 'r', 0.6]
+          ]
+        ])
+      );
+      keyPat(
+        pick([
+          [
+            [0, 0.6, 3],
+            [3, 0.5, 2],
+            [6, 0.55, 3],
+            [10, 0.55, 2],
+            [14, 0.5, 2]
+          ],
+          [
+            [2, 0.55, 3],
+            [6, 0.55, 3],
+            [9, 0.5, 2],
+            [12, 0.55, 3]
+          ]
+        ])
+      );
+      fill();
+    }
+  }
   function planBar(bi, bars, st) {
     const bar = bars[bi % bars.length],
       nx = bars[(bi + 1) % bars.length],
@@ -1187,6 +1632,8 @@ const BT = (() => {
       bassPat(pick(BN));
       keyPat(pick(KN));
       fill();
+    } else if (MODS.includes(st)) {
+      modPlan(st, {add, T, bassPat, keyPat, fill});
     } else {
       /* club */
       [0, 4, 8, 12].forEach(s => add(s * 3, t => D.k(t, 0.9)));

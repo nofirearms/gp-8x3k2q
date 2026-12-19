@@ -112,6 +112,12 @@
   overflow-y: auto;
   flex: none;
 }
+#cmt .cmsg {
+  color: var(--pri);
+}
+#cmt > div + div {
+  margin-top: 4px;
+}
 /* sync log */
 #syl {
   max-height: 55vh;

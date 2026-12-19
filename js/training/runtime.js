@@ -237,7 +237,7 @@ TK.start(() => {
           if (id == V.cur) metStop();
         }
       }
-    } else if (id == V.cur && !V.paused && V.mode[id] != 'edit') count = true;
+    } else if (!V.paused && V.mode[id] != 'edit') count = true; /* open tabs keep counting even when minimised to the library */
     if (count) {
       c.time += n;
       c.total += n;
