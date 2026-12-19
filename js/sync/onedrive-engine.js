@@ -43,20 +43,52 @@ function syKick(ms, why) {
     syncRun(w);
   }, ms);
 }
+/* which top-level fields of a card differ between two JSON copies (for the sync log) */
+function syWhat(a, b) {
+  if (!a) return 'new on this device';
+  try {
+    const x = JSON.parse(a),
+      y = JSON.parse(b),
+      out = [];
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+      if (JSON.stringify(x[k]) === JSON.stringify(y[k])) continue;
+      if (k == 'parts' && Array.isArray(x[k]) && Array.isArray(y[k]) && x[k].length == y[k].length) {
+        const nz = ps => JSON.stringify(ps.map(p => ({...p, el: 0})));
+        if (nz(x[k]) === nz(y[k])) {
+          out.push('parts.el');
+          continue;
+        }
+      }
+      out.push(k);
+    }
+    return out.join(', ') || 'formatting only';
+  } catch (e) {
+    return 'unknown';
+  }
+}
 /* --- called by flush() after local changes are written --- */
-function syHook(ops, dels, mc) {
+function syHook(ops, dels, mc, prev) {
   const st = SY.st;
   if (!st || !st.on) return;
   let ch = 0,
-    now = Date.now();
+    now = Date.now(),
+    shown = 0,
+    more = 0;
   for (const [id, , js] of ops) {
     const e = st.cards[id] || (st.cards[id] = {etag: '', h: '', mod: 0});
     if (e.h !== hs(js)) {
       e.mod = now;
       st.dirty[id] = 1;
       ch = 1;
+      /* diagnostics: why was this card marked as changed here? */
+      if (shown < 12) {
+        const c = S.cards.find(x => x.id == id);
+        syLog('✎ “' + ((c && c.name) || 'Untitled') + '” changed here: ' + syWhat(prev && prev.get(id), js));
+        shown++;
+      } else more++;
     }
   }
+  if (more) syLog('✎ … and ' + more + ' more card(s) changed here');
   for (const id of dels) {
     if (st.cards[id]) {
       if (st.cards[id].etag) {

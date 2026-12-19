@@ -80,13 +80,14 @@ async function flush() {
       }
     });
     if (ok) {
-      const mc = meta !== lastMeta;
+      const mc = meta !== lastMeta,
+        prev = new Map(ops.map(([id]) => [id, lastCards.get(id)]));
       ops.forEach(([id, , js]) => lastCards.set(id, js));
       dels.forEach(id => lastCards.delete(id));
       lastMeta = meta;
       perCard = true;
       try {
-        syHook(ops, dels, mc);
+        syHook(ops, dels, mc, prev);
       } catch (e) {
         console.error(e);
       }
