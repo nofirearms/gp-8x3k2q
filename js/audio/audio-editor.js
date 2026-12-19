@@ -38,7 +38,7 @@ async function openAudioEditor(o = {}) {
     au = new GP();
   const nameIn = h('input', {
       value: o.name || 'recording ' + (AL().length + 1),
-      style: 'width:100%;margin-bottom:8px'
+      style: 'flex:1;min-width:0'
     }),
     cv = h('canvas', {
       style:
@@ -47,8 +47,9 @@ async function openAudioEditor(o = {}) {
     tm = h('span', {cls: 'mut'}),
     st = h('span', {cls: 'mut'});
   const dur = () => (E.buf ? E.buf.duration : 0);
-  const startPos = () =>
-    E.start == null ? E.a : Math.max(E.a, Math.min(E.start, Math.max(E.a, E.b - 0.01)));
+  /* the start flag may stand before the loop start (a lead-in); it never goes past the loop end */
+  const startPos = () => (E.start == null ? E.a : Math.max(0, Math.min(E.start, Math.max(E.a, E.b - 0.01))));
+  const sameAsA = p => p == null || Math.abs(p - E.a) <= 0.005;
   const peaks = W => {
     const b = E.buf,
       n = b.length,
@@ -109,6 +110,8 @@ async function openAudioEditor(o = {}) {
     x.fillStyle = '#fff';
     x.fillRect(A - 1, 0, 3, H);
     x.fillRect(B - 2, 0, 3, H);
+    x.fillStyle = '#ff5252';
+    x.fillRect((au.currentTime / D) * W, 0, 2, H);
     if (E.start != null) {
       const S0 = (startPos() / D) * W;
       x.fillStyle = '#4aa3ff';
@@ -120,8 +123,6 @@ async function openAudioEditor(o = {}) {
       x.closePath();
       x.fill();
     }
-    x.fillStyle = '#ff5252';
-    x.fillRect((au.currentTime / D) * W, 0, 2, H);
   };
   const info = () => {
     if (E.rec) return;
@@ -141,7 +142,11 @@ async function openAudioEditor(o = {}) {
   };
   const syncCfg = () => {
     au.native = E.eng == 'native';
-    au.config(E.a, E.b, E.loop, E.speed / 100);
+    au.config(E.a, E.b, E.loop, E.speed / 100, Math.min(E.a, startPos()));
+  };
+  const toStart = () => {
+    syncCfg();
+    au.currentTime = startPos();
   };
   const frame = () => {
     syncCfg();
@@ -152,7 +157,7 @@ async function openAudioEditor(o = {}) {
   };
   au.onended = () => {
     cancelAnimationFrame(E.raf);
-    if (E.buf) au.currentTime = startPos();
+    if (E.buf) toStart();
     paint();
     info();
     icon();
@@ -184,15 +189,15 @@ async function openAudioEditor(o = {}) {
     }
     au.pause();
     cancelAnimationFrame(E.raf);
-    if (E.buf) au.currentTime = startPos();
+    if (E.buf) toStart();
     icon();
     paint();
     info();
   };
   const nudge = dir => {
     if (!E.buf) return;
-    E.start = Math.max(E.a, Math.min(startPos() + dir * 0.02, Math.max(E.a, E.b - 0.01)));
-    if (au.paused) au.currentTime = startPos();
+    E.start = Math.max(0, Math.min(startPos() + dir * 0.04, Math.max(E.a, E.b - 0.01)));
+    if (au.paused) toStart();
     paint();
     st.textContent = 'start flag ' + startPos().toFixed(3) + ' s';
   };
@@ -221,8 +226,8 @@ async function openAudioEditor(o = {}) {
     b.onpointerup = b.onpointerleave = b.onpointercancel = stp;
     return b;
   };
-  const backB = nb('chevron_left', -1, 'Move the start flag back by 20 ms (hold to repeat)'),
-    fwdB = nb('chevron_right', 1, 'Move the start flag forward by 20 ms (hold to repeat)');
+  const backB = nb('chevron_left', -1, 'Move the start flag back by 40 ms (hold to repeat)'),
+    fwdB = nb('chevron_right', 1, 'Move the start flag forward by 40 ms (hold to repeat)');
   const homeB = h(
     'button',
     {
@@ -230,6 +235,7 @@ async function openAudioEditor(o = {}) {
       title: 'Return: put the start flag at the beginning of the loop',
       onclick: () => {
         E.start = null;
+        syncCfg();
         if (E.buf && au.paused) au.currentTime = E.a;
         paint();
         info();
@@ -290,8 +296,52 @@ async function openAudioEditor(o = {}) {
     const r = cv.getBoundingClientRect();
     return Math.max(0, Math.min(dur(), ((e.clientX - r.left) / r.width) * dur()));
   };
-  cv.onpointerdown = e => {
+  /* context menu of the waveform: right click, or a long press on a touch screen */
+  const loopMenu = (x, y) => {
     if (!E.buf) return;
+    ctxMenu(x, y, [
+      [
+        'skip_next',
+        'Move the loop start to the start flag',
+        () => {
+          const p = startPos();
+          if (E.start == null || p >= E.b - 0.01) return;
+          E.a = p;
+          E.start = null;
+          toStart();
+          paint();
+          info();
+        }
+      ],
+      [
+        'select_all',
+        'Reset the loop (select all)',
+        () => {
+          E.a = 0;
+          E.b = dur();
+          toStart();
+          paint();
+          info();
+        }
+      ]
+    ]);
+  };
+  let lpT = 0,
+    lpDone = false;
+  const lpStop = () => clearTimeout(lpT);
+  cv.oncontextmenu = e => {
+    e.preventDefault();
+    lpStop();
+    if (drag) {
+      drag = null;
+      lpDone = true;
+    }
+    loopMenu(e.clientX, e.clientY);
+  };
+  cv.onpointerdown = e => {
+    if (!E.buf || e.button) return;
+    lpDone = false;
+    lpStop();
     cv.setPointerCapture(e.pointerId);
     const t = tOf(e),
       px = (dur() / cv.clientWidth) * 10;
@@ -304,10 +354,21 @@ async function openAudioEditor(o = {}) {
       s0 = t;
       s0x = e.clientX;
       moved = false;
+      if (e.pointerType == 'touch') {
+        const x = e.clientX,
+          y = e.clientY;
+        lpT = setTimeout(() => {
+          if (moved || drag != 'new') return;
+          lpDone = true;
+          drag = null;
+          loopMenu(x, y);
+        }, 550);
+      }
     }
   };
   cv.onpointermove = e => {
     if (!drag) return;
+    if (lpT && drag == 'new' && Math.abs(e.clientX - s0x) > 8) lpStop();
     const t = tOf(e);
     if (drag == 'a') E.a = Math.min(t, E.b - 0.01);
     else if (drag == 'b') E.b = Math.max(t, E.a + 0.01);
@@ -323,11 +384,17 @@ async function openAudioEditor(o = {}) {
     info();
   };
   cv.onpointerup = e => {
+    lpStop();
+    if (lpDone) {
+      lpDone = false;
+      drag = null;
+      return;
+    }
     if (drag == 'new' && !moved) {
       E.a = pa;
       E.b = pbb;
       E.start = s0;
-      au.currentTime = startPos();
+      toStart();
     }
     drag = null;
     paint();
@@ -460,7 +527,7 @@ async function openAudioEditor(o = {}) {
       v + '%'
     );
   const engBtn = h('button', {
-      style: 'padding:6px 12px;font-size:12px;margin-left:4px',
+      style: 'flex:none;align-self:stretch;padding:0 14px;font-size:13px;border-radius:12px',
       title:
         "Player used for this audio. Gapless: loops without a pause (recommended). Built-in: the browser's own playback.",
       onclick: () => {
@@ -508,8 +575,8 @@ async function openAudioEditor(o = {}) {
     E.vol = p.vol ?? 100;
     volR.value = E.vol;
     au.volume = E.vol / 100;
-    E.start = p.pos != null && p.pos > E.a + 0.005 ? p.pos : null;
-    au.currentTime = startPos();
+    E.start = sameAsA(p.pos) ? null : p.pos;
+    toStart();
     icon();
     paint();
     info();
@@ -553,7 +620,6 @@ async function openAudioEditor(o = {}) {
                 if (!(await ask('Delete the preset “' + p.name + '”?'))) return;
                 E.presets = E.presets.filter(x => x !== p);
                 if (E.pid == p.id) E.pid = null;
-                persistP(false);
                 pres();
               }
             },
@@ -562,20 +628,12 @@ async function openAudioEditor(o = {}) {
         )
       )
     );
-  const persistP = withDefault => {
-    const it = !E.edited && E.idx != null && AL()[E.idx];
-    if (!it) return;
-    it.presets = E.presets;
-    if (withDefault)
-      Object.assign(it, {speed: E.speed, vol: E.vol, loop: E.loop, a: E.a, b: E.b, pos: startPos()});
-    window.save();
-  };
   const presB = h(
     'button',
     {
       cls: 'tb',
       title:
-        'Save the start position (red marker), loop selection, speed and volume as a preset (also becomes the default for this audio)',
+        'Add a preset: start flag, loop selection, speed and volume. Nothing is stored until you press Save',
       onclick: async () => {
         if (!E.buf) {
           st.textContent = 'Nothing to save yet';
@@ -595,7 +653,6 @@ async function openAudioEditor(o = {}) {
         };
         E.presets.push(p);
         E.pid = p.id;
-        persistP(true);
         pres();
       }
     },
@@ -710,7 +767,7 @@ async function openAudioEditor(o = {}) {
   };
   d.append(
     h('h3', {}, 'Audio editor'),
-    nameIn,
+    h('div', {style: 'display:flex;gap:8px;align-items:stretch;margin-bottom:8px'}, nameIn, engBtn),
     presRow,
     cv,
     h(
@@ -732,7 +789,6 @@ async function openAudioEditor(o = {}) {
       backB,
       fwdB,
       loopBtn,
-      engBtn,
       h('span', {cls: 'vl', style: 'margin-left:10px'}, ic('volume_up', 20), volR)
     ),
     h(
@@ -764,16 +820,6 @@ async function openAudioEditor(o = {}) {
           setBuf(normBuf(E.buf), false);
         },
         'Normalize (raise the peak level to 98%)'
-      ),
-      act(
-        'select_all',
-        () => {
-          E.a = 0;
-          E.b = dur();
-          paint();
-          info();
-        },
-        'Select all'
       ),
       act(
         'undo',
@@ -835,19 +881,6 @@ async function openAudioEditor(o = {}) {
   d.onclose = () => {
     document.removeEventListener('keydown', kd, true);
     document.removeEventListener('keyup', kdU, true);
-    if (!E.saved && !E.dirty && E.idx != null && E.buf) {
-      const it = AL()[E.idx];
-      if (it) {
-        Object.assign(it, {speed: E.speed, vol: E.vol, loop: E.loop, a: E.a, b: E.b, pos: startPos()});
-        if (lib) {
-          window.save();
-          if (o.after) setTimeout(o.after);
-        } else {
-          save();
-          setTimeout(draw);
-        }
-      }
-    }
     d.classList.remove('wide');
     au.pause();
     cancelAnimationFrame(E.raf);
@@ -899,8 +932,8 @@ async function openAudioEditor(o = {}) {
           E.a = Math.max(0, it.a);
           E.b = Math.min(dur(), it.b);
         }
-        E.start = it.pos != null && it.pos > E.a + 0.005 ? it.pos : null;
-        au.currentTime = startPos();
+        E.start = sameAsA(it.pos) ? null : it.pos;
+        toStart();
         paint();
         info();
       }

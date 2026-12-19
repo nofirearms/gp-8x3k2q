@@ -44,7 +44,7 @@ function audioLibDlg() {
   k.alib = k.alib || [];
   lapStop();
   d.innerHTML = '';
-  d.classList.add('wide');
+  d.classList.add('wide', 'alib');
   const mp = miniPlayer(),
     list = h('div', {cls: 'pks'});
   LAP = mp;
@@ -336,7 +336,7 @@ function audioLibDlg() {
     h('div', {cls: 'row'}, h('button', {onclick: () => d.close()}, 'Close'))
   );
   d.onclose = () => {
-    d.classList.remove('wide');
+    d.classList.remove('wide', 'alib');
     d.onclose = null;
     lapStop();
   };
@@ -346,7 +346,7 @@ function audItemDlg(k, a) {
   lapStop();
   const d = $('#md');
   d.innerHTML = '';
-  d.classList.remove('wide');
+  d.classList.remove('wide', 'alib');
   const nm2 = h('input', {value: a.name || '', style: 'width:100%'}),
     cm = h('textarea', {rows: 4, value: a.comment || '', style: 'width:100%'});
   d.append(

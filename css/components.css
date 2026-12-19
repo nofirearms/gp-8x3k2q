@@ -313,6 +313,16 @@ body.drag #mainc {
 .vl .num {
   margin-left: 2px;
 }
+dialog.alib[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(86vh, 760px);
+}
+dialog.alib .pks {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+}
 .pks {
   max-height: 60vh;
   overflow-y: auto;

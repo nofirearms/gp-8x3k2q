@@ -744,26 +744,28 @@ function imageDlg(c, o = {}) {
     draw();
   }
   d.append(
-    h('h3', {}, 'Image'),
-    hasCur
-      ? h(
-          'div',
-          {cls: 'row', style: 'margin:0 0 6px'},
-          mb('replace', 'Replace current image'),
-          mb('add', 'Add as new image')
-        )
-      : null,
-    h(
-      'div',
-      {cls: 'row', style: 'margin:0 0 6px'},
-      pasteBtn,
-      h('button', {onclick: () => fi.click()}, ic('image', 18), 'Choose file…'),
-      fi
-    ),
-    h('div', {cls: 'row', style: 'margin:0 0 6px;flex-wrap:nowrap'}, ic('link', 18), link),
-    pv,
-    err,
-    h('div', {cls: 'row'}, ok, h('button', {onclick: () => d.close()}, 'Cancel'))
+    ...[
+      h('h3', {}, 'Image'),
+      hasCur
+        ? h(
+            'div',
+            {cls: 'row', style: 'margin:0 0 6px'},
+            mb('replace', 'Replace current image'),
+            mb('add', 'Add as new image')
+          )
+        : null,
+      h(
+        'div',
+        {cls: 'row', style: 'margin:0 0 6px'},
+        pasteBtn,
+        h('button', {onclick: () => fi.click()}, ic('image', 18), 'Choose file…'),
+        fi
+      ),
+      h('div', {cls: 'row', style: 'margin:0 0 6px;flex-wrap:nowrap'}, ic('link', 18), link),
+      pv,
+      err,
+      h('div', {cls: 'row'}, ok, h('button', {onclick: () => d.close()}, 'Cancel'))
+    ].filter(Boolean)
   );
   d.onclose = () => {
     IMG = null;

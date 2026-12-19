@@ -74,14 +74,11 @@ function glMini() {
     busy(false);
     gp.setBuffer(buf, url);
     gp.volume = (a.vol ?? 100) / 100;
-    gp.config(
-      reg ? a.a : 0,
-      reg ? Math.min(a.b, buf.duration) : buf.duration,
-      !!a.loop,
-      (a.speed || 100) / 100
-    );
-    gp.pos = gp.a;
-    if (a.pos != null && a.pos >= gp.a && a.pos < gp.b - 0.02) gp.pos = a.pos;
+    const lo0 = reg ? a.a : 0,
+      lead = reg && a.pos != null && a.pos >= 0 && a.pos < lo0 - 0.005 ? a.pos : lo0;
+    gp.config(lo0, reg ? Math.min(a.b, buf.duration) : buf.duration, !!a.loop, (a.speed || 100) / 100, lead);
+    gp.pos = gp.lo;
+    if (a.pos != null && a.pos >= gp.lo && a.pos < gp.b - 0.02) gp.pos = a.pos;
     ui();
     return true;
   };
@@ -101,7 +98,7 @@ function glMini() {
     },
     stop: () => {
       gp.pause();
-      gp.pos = cur && cur.pos != null && cur.pos >= gp.a && cur.pos < gp.b - 0.02 ? cur.pos : gp.a;
+      gp.pos = cur && cur.pos != null && cur.pos >= gp.lo && cur.pos < gp.b - 0.02 ? cur.pos : gp.lo;
       ui();
     },
     pause: () => {
@@ -145,12 +142,13 @@ function nativeMini() {
     ap.playbackRate = rate;
     ap.onloadedmetadata = () => {
       ap.playbackRate = rate;
-      const lo = reg ? a.a : 0;
+      const lo = reg ? Math.min(a.a, a.pos != null && a.pos >= 0 ? a.pos : a.a) : 0;
       if (a.pos != null && a.pos >= lo && (!reg || a.pos < a.b - 0.02)) ap.currentTime = a.pos;
       else if (reg) ap.currentTime = a.a;
     };
     ap.onplay = () => {
-      if (reg && (ap.currentTime < a.a || ap.currentTime >= a.b - 0.02)) ap.currentTime = a.a;
+      if (reg && (ap.currentTime < Math.min(a.a, a.pos ?? a.a) || ap.currentTime >= a.b - 0.02))
+        ap.currentTime = a.pos != null && a.pos < a.a ? a.pos : a.a;
       const f = () => {
         if (ap.paused) return;
         if (reg && ap.currentTime >= a.b - 0.01) {
@@ -177,7 +175,7 @@ function nativeMini() {
     cancelAnimationFrame(ap._r);
     if (cur)
       try {
-        const lo = cur.b > cur.a ? cur.a : 0;
+        const lo = cur.b > cur.a ? Math.min(cur.a, cur.pos != null && cur.pos >= 0 ? cur.pos : cur.a) : 0;
         ap.currentTime =
           cur.pos != null && cur.pos >= lo && (cur.b <= cur.a || cur.pos < cur.b - 0.02) ? cur.pos : lo;
       } catch (e) {}

@@ -684,6 +684,15 @@ function btDlg(o = {}) {
         },
         '+1'
       ),
+      h(
+        'button',
+        {
+          style: 'padding:6px 9px;flex:none;display:inline-flex',
+          title: 'Random transposition (works only here and now, like −1 / +1)',
+          onclick: () => shift(1 + Math.floor(Math.random() * 11))
+        },
+        ic('casino', 18)
+      ),
       applyB
     ),
     grid,

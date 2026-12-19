@@ -100,6 +100,8 @@ class GP {
     this.mkUrl = null;
     this.a = 0;
     this.b = 0;
+    this.lo = 0; /* lowest position playback may start from (start flag before the loop start) */
+    this.rbLo = 0; /* where the slowed-down buffer starts */
     this.loop = false;
     this.rate = 1;
     this.paused = true;
@@ -145,6 +147,8 @@ class GP {
     this.paused = true;
     this.pos = 0;
     this.a = 0;
+    this.lo = 0;
+    this.rbLo = 0;
     this.b = b ? b.duration : 0;
     this.S = null;
   }
@@ -157,21 +161,36 @@ class GP {
     const S = this.S,
       x = this.o0 + ac.currentTime - this.t0;
     if (S.rb) {
-      const u = S.loop ? x % S.d : Math.min(x, S.d);
-      return S.a + u * S.rr;
+      const ls = S.ls || 0,
+        u = S.loop ? (x < S.d ? x : ls + ((x - ls) % (S.d - ls))) : Math.min(x, S.d);
+      return S.lo + u * S.rr;
     }
+    if (S.loop && x < S.a) return x;
     return S.loop ? S.a + ((((x - S.a) % (S.b - S.a)) + (S.b - S.a)) % (S.b - S.a)) : Math.min(x, S.b);
   }
   set currentTime(t) {
-    const p = Math.min(Math.max(t, this.a), Math.max(this.a, this.b - 0.01));
+    const p = Math.min(Math.max(t, this.lo), Math.max(this.a, this.b - 0.01));
     if (this.paused) this.pos = p;
     else {
-      this.ver++;
-      this._go(p);
+      const v = ++this.ver;
+      if (this._mode() == 'wa' && this.rate != 1 && p < this.rbLo - 1e-6) {
+        clearTimeout(this.dt);
+        this._prep().then(() => {
+          if (v == this.ver && !this.paused) this._go(p);
+        });
+      } else this._go(p);
     }
   }
-  config(a, b, loop, rate) {
-    if (a == this.a && b == this.b && loop == this.loop && rate == this.rate) return;
+  config(a, b, loop, rate, lo = a) {
+    lo = Math.max(0, Math.min(lo, a));
+    if (a == this.a && b == this.b && loop == this.loop && rate == this.rate) {
+      if (lo != this.lo) {
+        this.lo = lo;
+        if (this.paused) this.pos = Math.min(Math.max(this.pos, lo), b);
+      }
+      return;
+    }
+    this.lo = lo;
     const pl = !this.paused,
       pos = pl ? this.currentTime : this.pos;
     this.a = a;
@@ -180,7 +199,7 @@ class GP {
     this.rate = rate;
     this.rb = null;
     if (!pl) {
-      this.pos = Math.min(Math.max(this.pos, a), b);
+      this.pos = Math.min(Math.max(this.pos, lo), b);
       return;
     }
     const v = ++this.ver;
@@ -191,7 +210,7 @@ class GP {
         else this.rb = null;
         if (v != this.ver || this.paused) return;
         if (this._mode() == 'wa' && this.rate != 1 && !this.rb) return;
-        this._go(Math.min(Math.max(pos, this.a), Math.max(this.a, this.b - 0.01)));
+        this._go(Math.min(Math.max(pos, this.lo), Math.max(this.a, this.b - 0.01)));
       },
       rate == 1 ? 0 : 200
     );
@@ -203,7 +222,8 @@ class GP {
       return;
     }
     const sr = this.buf.sampleRate,
-      s0 = Math.floor(this.a * sr),
+      lo = this.lo,
+      s0 = Math.floor(lo * sr),
       s1 = Math.min(this.buf.length, Math.floor(this.b * sr)),
       key = gid(this.buf) + '|' + s0 + '|' + s1 + '|' + this.rate.toFixed(4);
     let hit = GCACHE.get(key);
@@ -221,6 +241,7 @@ class GP {
     this.onprog && this.onprog(1);
     this.rb = hit.ab;
     this.rr = hit.rr;
+    this.rbLo = lo;
   }
   async play() {
     if (!this.buf) return;
@@ -228,7 +249,7 @@ class GP {
     ac.resume();
     const v = ++this.ver;
     let p = this.pos;
-    if (p < this.a || p >= this.b - 0.01) p = this.a;
+    if (p < this.lo || p >= this.b - 0.01) p = this.lo;
     if (this._mode() == 'wa') {
       await this._prep();
       if (v != this.ver) return;
@@ -275,10 +296,15 @@ class GP {
       loop = this.loop;
     let off;
     if (rb) {
+      const rl = this.rbLo,
+        ls = (a - rl) / this.rr;
       src.buffer = rb;
-      off = (pos - a) / this.rr;
-      this.S = {a, b, loop, rr: this.rr, d: rb.duration, rb: 1};
-      if (loop) src.loop = true;
+      off = (Math.max(pos, rl) - rl) / this.rr;
+      this.S = {a, b, loop, rr: this.rr, d: rb.duration, rb: 1, lo: rl, ls};
+      if (loop) {
+        src.loop = true;
+        if (a > rl + 1e-6) src.loopStart = ls;
+      }
     } else {
       src.buffer = this.buf;
       off = pos;
@@ -294,7 +320,7 @@ class GP {
       if (this.node !== src) return;
       this.node = null;
       this.paused = true;
-      this.pos = a;
+      this.pos = this.lo;
       this.onended && this.onended();
     };
     if (src.loop) src.start(0, off);
@@ -331,7 +357,7 @@ class GP {
           clearInterval(this.tm);
           e.pause();
           this.paused = true;
-          this.pos = a;
+          this.pos = this.lo;
           this.onended && this.onended();
         }
       }
