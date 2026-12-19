@@ -11,7 +11,7 @@ function mergeHist(a, b) {
       else {
         y.sec = Math.max(y.sec || 0, x.sec || 0);
         y.plays = Math.max(y.plays || 0, x.plays || 0);
-        y.added = Math.max(y.added || 0, x.added || 0);
+        if (x.added || y.added) y.added = Math.max(y.added || 0, x.added || 0);
         if ((x.at || 0) > (y.at || 0)) y.at = x.at;
       }
     }

@@ -522,7 +522,20 @@ async function syPull(st) {
       const i = S.cards.findIndex(x => x.id == id);
       let ex = 0;
       if (i >= 0) {
-        const sg = z => JSON.stringify(z.hist || {}) + (z.count || 0) + (z.total || 0),
+        /* compare the numbers, not the JSON text: merging must not look like a change when nothing changed */
+        const sg = z => {
+            const h = z.hist || {};
+            return (
+              Object.keys(h)
+                .sort()
+                .map(k => k + ':' + [h[k].sec, h[k].plays, h[k].added, h[k].at].map(v => v || 0).join(','))
+                .join(';') +
+              '|' +
+              (z.count || 0) +
+              '|' +
+              (z.total || 0)
+            );
+          },
           b0 = sg(c);
         statsMerge(c, S.cards[i]);
         ex = b0 !== sg(c);
