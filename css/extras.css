@@ -142,3 +142,69 @@
 #syl .ll.ok {
   color: var(--pri);
 }
+
+/* v1.34: fretboard diagrams */
+dialog.fbw {
+  width: min(1000px, 96vw);
+}
+.fbe .fbtool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.fbe .fbtool .tb {
+  width: 34px;
+  height: 34px;
+}
+.fbe .fbtool .chip {
+  padding: 6px 12px;
+}
+.fbwrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  background: #000;
+}
+.fbwrap canvas {
+  display: block;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.fbe details {
+  background: var(--s2);
+  border-radius: 14px;
+  padding: 4px 12px;
+  margin: 0 0 8px;
+}
+.fbe summary {
+  cursor: pointer;
+  color: var(--mut);
+  padding: 6px 0;
+  font-size: 13px;
+}
+.fbe .fbg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+.fbe .ck2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.fbe .ck2 input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+.fbe .ck2 .num {
+  display: inline-block;
+  min-width: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--s3);
+}

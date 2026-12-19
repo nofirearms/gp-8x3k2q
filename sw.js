@@ -1,4 +1,4 @@
-const V='gp-1.33.3',
+const V='gp-1.34.1',
 CORE=[
   './',
   'index.html',
@@ -20,6 +20,7 @@ CORE=[
   'js/audio/mini-player.js',
   'js/cards/audio-library.js',
   'js/cards/dialogs.js',
+  'js/cards/fretboard.js',
   'js/cards/panels.js',
   'js/cards/stage.js',
   'js/cards/tabs.js',
@@ -49,7 +50,7 @@ CORE=[
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!='GET')return;
-  const same=u.origin==location.origin;if(!same&&u.hostname!='cdnjs.cloudflare.com')return;
+  const same=u.origin==location.origin;if(!same&&!['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return;
   const nav=r.mode=='navigate';
   e.respondWith(caches.open(V).then(async c=>{
     const m=await c.match(nav?'index.html':r,{ignoreSearch:nav});

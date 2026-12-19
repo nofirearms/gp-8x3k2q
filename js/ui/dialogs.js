@@ -415,8 +415,25 @@ function folderDlg(f, isNew) {
       }
     }
   });
-  d.append(
-    h('h3', {}, isNew ? 'New folder' : 'Folder'),
+  /* the Message field is as tall as the other fields and only grows when the text needs more lines */
+  const grow = t => {
+    t.style.height = 'auto';
+    const x = Math.min(t.scrollHeight, 150);
+    t.style.height = x + 'px';
+    t.style.overflowY = t.scrollHeight > 150 ? 'auto' : 'hidden';
+  };
+  const msg = h('textarea', {
+    rows: 1,
+    value: f.message || '',
+    style: 'resize:none;overflow:hidden;display:block',
+    oninput: e => {
+      f.message = e.target.value;
+      grow(e.target);
+    }
+  });
+  const pageMain = h(
+    'div',
+    {},
     fld('Name', nm),
     fld(
       'Color (subfolders inherit it unless they have their own)',
@@ -454,16 +471,7 @@ function folderDlg(f, isNew) {
       'Tags',
       tagsEd(f.tags, () => save())
     ),
-    fld(
-      'Message (shown when training starts on any card in this folder)',
-      h('textarea', {
-        rows: 3,
-        value: f.message || '',
-        oninput: e => {
-          f.message = e.target.value;
-        }
-      })
-    ),
+    fld('Message (shown when training starts on any card in this folder)', msg),
     fld(
       'State',
       h(
@@ -487,7 +495,12 @@ function folderDlg(f, isNew) {
         },
         S.decks.map(k => h('option', {value: k.id, selected: k.id == f.deck}, k.name))
       )
-    ),
+    )
+  );
+  const pageDef = h(
+    'div',
+    {style: 'display:none'},
+    h('div', {cls: 'mut', style: 'font-size:12px;margin:0 4px 10px'}, 'Defaults for new cards created in this folder.'),
     fld(
       'Default card name',
       h('input', {
@@ -536,10 +549,37 @@ function folderDlg(f, isNew) {
     fld(
       'Default tags for new cards',
       tagsEd(f.cardTags, () => save())
-    ),
+    )
+  );
+  const pages = [
+    ['main', 'Folder', pageMain],
+    ['def', 'Card defaults', pageDef]
+  ];
+  const tabBtns = pages.map(([id, l, pg]) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        cls: 'chip' + (id == 'main' ? ' on' : ''),
+        style: 'padding:6px 14px',
+        onclick: e => {
+          tabBtns.forEach(b => b.classList.toggle('on', b === e.currentTarget));
+          pages.forEach(([i2, , p2]) => (p2.style.display = i2 == id ? '' : 'none'));
+          if (id == 'main') grow(msg);
+        }
+      },
+      l
+    )
+  );
+  d.append(
+    h('h3', {}, isNew ? 'New folder' : 'Folder'),
+    h('div', {style: 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px'}, ...tabBtns),
+    pageMain,
+    pageDef,
     h('div', {cls: 'row'}, h('button', {cls: 'g', onclick: ok}, 'OK'))
   );
   d.showModal();
+  grow(msg);
   if (isNew) nm.focus();
 }
 function algosDlg() {

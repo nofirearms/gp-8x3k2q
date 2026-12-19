@@ -116,6 +116,9 @@ Object.assign(IC, {
   smartphone:
     'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'
 });
+/* custom icon: fretboard with a mark */
+IC.fretboard =
+  'M2 5h2.2v14H2zM4.2 6h17.8v1.4H4.2zM4.2 10.3h17.8v1.4H4.2zM4.2 14.6h17.8v1.4H4.2zM9.3 5h1.2v14H9.3zM14.7 5h1.2v14h-1.2zM20.1 5h1.2v14h-1.2zM12.1 9.2a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0z';
 const ic = (n, s = 20) => {
   const e = document.createElementNS(NS, 'svg');
   e.setAttribute('viewBox', '0 0 24 24');

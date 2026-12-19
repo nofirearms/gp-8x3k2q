@@ -150,9 +150,9 @@ async function exportAll() {
     }
     for (const c of S.cards) {
       const k = JSON.parse(JSON.stringify(c));
-      for (const im of k.imgs || []) if (!im.vid) im.id = await nameOf(im.id);
+      for (const im of k.imgs || []) if (!im.vid && !im.fb) im.id = await nameOf(im.id);
       for (const a of k.auds || []) if (a.kind != 'bt') a.id = await nameOf(a.id);
-      k.imgs = (k.imgs || []).filter(x => x.id || x.vid);
+      k.imgs = (k.imgs || []).filter(x => x.id || x.vid || x.fb);
       k.auds = (k.auds || []).filter(x => x.id);
       data.cards.push(k);
     }

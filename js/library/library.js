@@ -184,7 +184,7 @@ function libView(r) {
           c.modeSel,
           c.comment,
           c.message,
-          im0 && (im0.id || (im0.vid && im0.vid.url)),
+          im0 && (im0.id || (im0.vid && im0.vid.url) || (im0.fb && JSON.stringify(im0.fb))),
           ccol(c),
           c.folder,
           (c.auds || []).length,
@@ -716,6 +716,7 @@ function libView(r) {
 }
 const THC = new Map();
 function thumb(im) {
+  if (im.fb) return fbThumb(im);
   const cv = h('canvas', {style: 'width:100%;border-radius:12px;display:block'});
   cv._ready = new Promise(res => {
     const paint = i => {

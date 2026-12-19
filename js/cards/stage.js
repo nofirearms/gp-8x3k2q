@@ -33,6 +33,10 @@ async function copyImg(c) {
     toast('This is a video — nothing to copy');
     return;
   }
+  if (im.fb) {
+    fbCopy(fbBuild(fbNorm(im.fb)));
+    return;
+  }
   try {
     const mk = (async () => {
       const bm = await createImageBitmap(await mGet(im.id)),
@@ -91,6 +95,7 @@ function stage(c) {
   const st = $('#stage');
   st.innerHTML = '';
   const im = c.imgs[V.ci];
+  fbBtnUpd(im);
   if (!im) {
     st.append(
       h('p', {cls: 'mut', style: 'margin:auto'}, 'No image — paste (Ctrl+V) or use the image button')
@@ -164,7 +169,8 @@ function stage(c) {
     paint();
   };
   new ResizeObserver(paint).observe(img);
-  mUrl(im.id).then(u => {
+  if (im.fb) img.ondblclick = () => fbDlg(c, im);
+  imUrl(im).then(u => {
     if (u) img.src = u;
   });
   const pos = e => {
@@ -332,7 +338,7 @@ async function selToCard() {
   const img = await new Promise(r => {
       const i = new Image();
       i.onload = () => r(i);
-      mUrl(im.id).then(u => {
+      imUrl(im).then(u => {
         i.src = u;
       });
     }),
@@ -790,6 +796,14 @@ function toolbar(c) {
     b(ic('menu'), 'Training panel', () => setLeft(!V.lp), 'lpb'),
     b(ic('tune'), 'Card settings', () => setDrawer(true)),
     b(ic('image'), 'Add or replace image — paste, file or video link', () => imageDlg(c)),
+    b(ic('fretboard'), 'Add a fretboard diagram', () => fbDlg(c)),
+    Object.assign(
+      b(ic('edit'), 'Edit this fretboard diagram', () => {
+        const im = c.imgs[V.ci];
+        if (im && im.fb) fbDlg(c, im);
+      }),
+      {id: 'fbedit'}
+    ),
     b(ic('content_copy'), 'Copy image to the clipboard (without drawings)', () => copyImg(c)),
     b(
       ic('delete'),
