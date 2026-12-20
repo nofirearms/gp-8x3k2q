@@ -1,4 +1,4 @@
-const V='gp-1.34.1',
+const V='gp-1.34.2',
 CORE=[
   './',
   'index.html',

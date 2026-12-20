@@ -1,9 +1,10 @@
 /* cards/fretboard.js — Fretboard diagrams ("аппликатуры"): model, drawing, stage view, editor dialog.
    A diagram is stored inside the card as an item of card.imgs:  {fb: {...model}, strokes: []}
    model = {ns, nf, fw, bg, mk, op, hn, tun, acc, show: {fb, tab, staff},
-            dots: [{s, f, shape, color, fill: 'f'|'o', info, dur}]}
+            dots: [{s, f, shape, color, fill: 'f'|'o', info, dur, ch}]}
    show = which of the three views (fretboard / tab / notes) is visible in the card; tab and notes are built from the marks,
-   marks without a number (info) are shown on the fretboard only.
+   marks without a number (info) are shown on the fretboard only. ch = the mark shares the number of the previous one
+   (a chord): it stands in the same column of the tab and notes.
    Everything is plain JSON, so a diagram stays fully editable (and syncs / exports with the card).
    s = string index (0 = top / highest string), f = fret (0 = open string), info = mark without a number. */
 
@@ -86,7 +87,8 @@ function fbNorm(m) {
       color: FB_HEX.test(d.color) ? d.color : '#ffffff',
       fill: d.fill == 'f' ? 'f' : 'o',
       info: !!d.info,
-      dur: FB_DUR.some(x => x[0] == d.dur) ? d.dur : 'q'
+      dur: FB_DUR.some(x => x[0] == d.dur) ? d.dur : 'q',
+      ch: !!d.ch && !d.info
     });
   });
   return o;
@@ -235,7 +237,13 @@ function fbDraw(c, sc, m) {
   const pos = fbPos(m, g),
     nums = [];
   let cnt = 0;
-  m.dots.forEach((d, i) => (nums[i] = d.info ? 0 : ++cnt));
+  m.dots.forEach((d, i) => {
+    if (d.info) nums[i] = 0;
+    else {
+      if (!(d.ch && cnt)) cnt++;
+      nums[i] = cnt;
+    }
+  });
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   m.dots
@@ -379,11 +387,22 @@ const fbFont = () =>
   ]);
 const FB_X0 = 78,
   FB_SP = 44;
+/* columns of the tab / notes: one per number; marks of a chord share a column; info marks are left out */
+function fbCols(m) {
+  const cols = [];
+  m.dots.forEach(d => {
+    if (d.info) return;
+    if (d.ch && cols.length) cols[cols.length - 1].push(d);
+    else cols.push([d]);
+  });
+  return cols;
+}
 function fbTab(m, sc, minW) {
-  const notes = m.dots.filter(d => !d.info),
-    LS = 14,
+  const cols = fbCols(m),
+    LS = 18,
     PAD = 14,
-    w = Math.max(minW, FB_X0 + notes.length * FB_SP + 30),
+    R = 8,
+    w = Math.max(minW, FB_X0 + cols.length * FB_SP + 30),
     h = PAD * 2 + (m.ns - 1) * LS,
     [cv, c] = fbCanvasOf(w, h, sc),
     fg = '#d9d9d9';
@@ -405,29 +424,43 @@ function fbTab(m, sc, minW) {
   c.textBaseline = 'middle';
   c.font = '700 ' + fs + 'px "Segoe UI",Arial,sans-serif';
   ['T', 'A', 'B'].forEach((t, k) => c.fillText(t, 36, PAD + (((m.ns - 1) * LS) / 3) * (k + 0.5)));
-  c.font = '600 12px "Segoe UI",Arial,sans-serif';
-  notes.forEach((d, i) => {
-    const x = FB_X0 + (i + 0.5) * FB_SP,
-      y = PAD + d.s * LS,
-      t = String(d.f),
-      tw = c.measureText(t).width;
-    c.fillStyle = '#000';
-    c.fillRect(x - tw / 2 - 2, y - 7, tw + 4, 14);
-    c.fillStyle = d.color;
-    c.fillText(t, x, y + 0.5);
-  });
+  /* every fret number sits inside the mark's own shape, like on the fretboard */
+  cols.forEach((col, i) =>
+    col.forEach(d => {
+      const x = FB_X0 + (i + 0.5) * FB_SP,
+        y = PAD + d.s * LS,
+        t = String(d.f);
+      fbShape(c, d.shape, x, y, R);
+      if (d.fill === 'f') {
+        c.fillStyle = d.color;
+        c.fill();
+        c.lineWidth = 1;
+        c.strokeStyle = '#000';
+        c.stroke();
+      } else {
+        c.fillStyle = '#000';
+        c.fill();
+        c.lineWidth = 1.6;
+        c.strokeStyle = d.color;
+        c.stroke();
+      }
+      c.font = '600 ' + (t.length > 1 ? 10 : 11) + 'px "Segoe UI",Arial,sans-serif';
+      c.fillStyle = d.fill === 'f' ? (fbLum(d.color) > 140 ? '#000' : '#fff') : d.color;
+      c.fillText(t, x, y + (d.shape === 'triangle' ? 2 : d.shape === 'tridown' ? -2 : 0.5));
+    })
+  );
   return cv;
 }
 function fbStaff(m, sc, minW) {
   const T = FB_TUN[m.tun].m,
-    notes = m.dots.filter(d => !d.info),
+    cols = fbCols(m),
     fg = '#d9d9d9',
     G = 5,
     lo = fbNoteOf(Math.min(...T), m.acc).pos,
     hi = fbNoteOf(Math.max(...T) + m.nf, m.acc).pos,
     maxP = Math.max(40, hi + 2),
     minP = Math.min(16, lo - 2),
-    w = Math.max(minW, FB_X0 + notes.length * FB_SP + 30),
+    w = Math.max(minW, FB_X0 + cols.length * FB_SP + 30),
     h = 24 + (maxP - minP) * G,
     [cv, c] = fbCanvasOf(w, h, sc),
     Y = p => 12 + (maxP - p) * G;
@@ -448,92 +481,109 @@ function fbStaff(m, sc, minW) {
   c.textBaseline = 'alphabetic';
   fbClef(c, '\u{1D11E}', Y(32) - 4.39 * 2 * G, 7.02 * 2 * G, 16);
   fbClef(c, '\u{1D122}', Y(26) - 0.1 * 2 * G, 3.5 * 2 * G, 16);
-  const nts = [];
-  notes.forEach((d, i) => {
-    const mid = T[d.s] + d.f,
-      ni = fbNoteOf(mid, m.acc),
-      p = ni.pos,
-      x = FB_X0 + (i + 0.5) * FB_SP,
-      y = Y(p),
-      du = d.dur || 'q',
+  const mid = p => (p >= 28 ? 34 : 22),
+    nts = [];
+  cols.forEach((col, i) => {
+    const x = FB_X0 + (i + 0.5) * FB_SP,
       L = v => {
         c.beginPath();
         c.moveTo(x - 11, Y(v));
         c.lineTo(x + 11, Y(v));
         c.stroke();
-      };
-    c.strokeStyle = fg;
-    c.lineWidth = 1.3;
-    for (let q = 40; q <= p; q += 2) L(q);
-    for (let q = 16; q >= p; q -= 2) L(q);
-    if (p === 28) L(28);
-    c.strokeStyle = d.color;
-    c.fillStyle = d.color;
-    if (ni.acc) fbAcc(c, x - 18, y, ni.acc);
-    c.save();
-    c.translate(x, y);
-    c.rotate(-0.35);
-    c.beginPath();
-    c.ellipse(0, 0, 6.6, 4.7, 0, 0, 7);
-    if (du === 'w' || du === 'h') {
-      c.fillStyle = '#000';
-      c.fill();
-      c.lineWidth = du === 'w' ? 2.4 : 1.8;
-      c.stroke();
-    } else c.fill();
-    c.restore();
-    nts.push({x, y, p, du, col: d.color});
+      },
+      notes = col
+        .map(d => ({d, ni: fbNoteOf(T[d.s] + d.f, m.acc)}))
+        .sort((a, b) => a.ni.pos - b.ni.pos),
+      accs = [];
+    notes.forEach(({d, ni}) => {
+      const p = ni.pos,
+        y = Y(p);
+      c.strokeStyle = fg;
+      c.lineWidth = 1.3;
+      for (let q = 40; q <= p; q += 2) L(q);
+      for (let q = 16; q >= p; q -= 2) L(q);
+      if (p === 28) L(28);
+      c.strokeStyle = d.color;
+      c.fillStyle = d.color;
+      if (ni.acc) {
+        const k = accs.filter(pp => Math.abs(pp - p) < 5).length;
+        accs.push(p);
+        fbAcc(c, x - 18 - k * 9, y, ni.acc);
+      }
+      c.save();
+      c.translate(x, y);
+      c.rotate(-0.35);
+      c.beginPath();
+      c.ellipse(0, 0, 6.6, 4.7, 0, 0, 7);
+      const du = col[0].dur || 'q';
+      if (du === 'w' || du === 'h') {
+        c.fillStyle = '#000';
+        c.fill();
+        c.lineWidth = du === 'w' ? 2.4 : 1.8;
+        c.stroke();
+      } else c.fill();
+      c.restore();
+    });
+    const ps = notes.map(n => n.ni.pos),
+      far = ps.reduce((a, p) => (Math.abs(p - mid(p)) > Math.abs(a - mid(a)) ? p : a), ps[0]);
+    nts.push({x, p: far, pmin: ps[0], pmax: ps[ps.length - 1], du: col[0].dur || 'q', col: col[0].color});
   });
-  const mid = p => (p >= 28 ? 34 : 22),
-    tipY = (o, up) => Y(up ? Math.max(o.p + 7, mid(o.p)) : Math.min(o.p - 7, mid(o.p))),
+  const tipY = (o, up) => Y(up ? Math.max(o.pmax + 7, mid(o.p)) : Math.min(o.pmin - 7, mid(o.p))),
     stem = (o, up, ty) => {
       const sx = up ? o.x + 6 : o.x - 6;
       c.strokeStyle = o.col;
       c.lineWidth = 1.6;
       c.beginPath();
-      c.moveTo(sx, o.y + (up ? -1 : 1));
+      c.moveTo(sx, up ? Y(o.pmin) - 1 : Y(o.pmax) + 1);
       c.lineTo(sx, ty);
       c.stroke();
       return sx;
     };
-  for (let j = 0; j < nts.length; j++) {
-    const a1 = nts[j],
-      a2 = nts[j + 1];
-    if (a1.du === 'w') continue;
-    if ((a1.du === 'e' || a1.du === 's') && a2 && a2.du === a1.du) {
-      const up = a1.p - mid(a1.p) + (a2.p - mid(a2.p)) < 0,
-        dv = up ? 1 : -1,
-        t1 = tipY(a1, up),
-        t2 = tipY(a2, up),
-        ty = up ? Math.min(t1, t2) : Math.max(t1, t2),
-        s1 = stem(a1, up, ty),
-        s2 = stem(a2, up, ty);
-      c.strokeStyle = a1.col;
-      c.lineWidth = 4;
-      for (let k = 0; k < (a1.du === 'e' ? 1 : 2); k++) {
-        const yy = ty + dv * (2 + k * 7);
-        c.beginPath();
-        c.moveTo(s1 - 0.8, yy);
-        c.lineTo(s2 + 0.8, yy);
-        c.stroke();
-      }
+  /* beams: eighths in pairs, sixteenths in groups of four (a shorter rest of the run is beamed too) */
+  let j = 0;
+  while (j < nts.length) {
+    const a = nts[j];
+    if (a.du === 'w') {
       j++;
       continue;
     }
-    const up1 = a1.p < mid(a1.p),
-      dv1 = up1 ? 1 : -1,
-      ty1 = tipY(a1, up1),
-      sx = stem(a1, up1, ty1),
-      fl = a1.du === 'e' ? 1 : a1.du === 's' ? 2 : 0;
-    c.strokeStyle = a1.col;
-    for (let k = 0; k < fl; k++) {
-      const o2 = ty1 + k * 8 * dv1;
+    const gs = a.du === 'e' ? 2 : a.du === 's' ? 4 : 1;
+    let k = 1;
+    while (gs > 1 && k < gs && nts[j + k] && nts[j + k].du === a.du) k++;
+    if (k >= 2) {
+      const grp = nts.slice(j, j + k),
+        up = grp.reduce((t, o) => t + (o.p - mid(o.p)), 0) < 0,
+        dv = up ? 1 : -1,
+        tips = grp.map(o => tipY(o, up)),
+        ty = up ? Math.min(...tips) : Math.max(...tips),
+        sxs = grp.map(o => stem(o, up, ty));
+      c.strokeStyle = a.col;
+      c.lineWidth = 4;
+      for (let b = 0; b < (a.du === 'e' ? 1 : 2); b++) {
+        const yy = ty + dv * (2 + b * 7);
+        c.beginPath();
+        c.moveTo(sxs[0] - 0.8, yy);
+        c.lineTo(sxs[k - 1] + 0.8, yy);
+        c.stroke();
+      }
+      j += k;
+      continue;
+    }
+    const up = a.p < mid(a.p),
+      dv = up ? 1 : -1,
+      ty = tipY(a, up),
+      sx = stem(a, up, ty),
+      fl = a.du === 'e' ? 1 : a.du === 's' ? 2 : 0;
+    c.strokeStyle = a.col;
+    for (let b = 0; b < fl; b++) {
+      const o2 = ty + b * 8 * dv;
       c.lineWidth = 2;
       c.beginPath();
       c.moveTo(sx, o2);
-      c.bezierCurveTo(sx + 2, o2 + 10 * dv1, sx + 13, o2 + 14 * dv1, sx + 10, o2 + 26 * dv1);
+      c.bezierCurveTo(sx + 2, o2 + 10 * dv, sx + 13, o2 + 14 * dv, sx + 10, o2 + 26 * dv);
       c.stroke();
     }
+    j++;
   }
   return cv;
 }
@@ -616,12 +666,6 @@ function fbThumb(im) {
   })();
   return cv;
 }
-/* the "edit diagram" toolbar button only exists for fretboard items */
-function fbBtnUpd(im) {
-  const b = $('#fbedit');
-  if (b) b.style.display = im && im.fb ? '' : 'none';
-}
-
 /* ---------- editor dialog ---------- */
 function fbDlg(c, im) {
   const d = $('#md');
@@ -637,10 +681,12 @@ function fbDlg(c, im) {
       fill: k.fill === true,
       info: false,
       dur: 'q',
+      inc: true,
       mb: pf.mb === true
     };
   }
   FBK.info = false;
+  FBK.inc = true;
   let erase = false;
   d.innerHTML = '';
   d.classList.add('wide', 'fbw');
@@ -702,7 +748,8 @@ function fbDlg(c, im) {
       color: FBK.color,
       fill: fl || (FBK.fill ? 'f' : 'o'),
       info: FBK.info,
-      dur: FBK.dur
+      dur: FBK.dur,
+      ch: !FBK.inc && !FBK.info && m.dots.some(x => !x.info)
     });
   const remove = p => {
     const pos = fbPos(m, fbG(m));
@@ -716,7 +763,14 @@ function fbDlg(c, im) {
         idx = i;
       }
     });
-    if (idx >= 0) m.dots.splice(idx, 1);
+    if (idx >= 0) {
+      const gone = m.dots.splice(idx, 1)[0];
+      /* the next mark of a removed chord start becomes the new start of that chord */
+      if (!gone.info && !gone.ch) {
+        const nx = m.dots.slice(idx).find(x => !x.info);
+        if (nx && nx.ch) nx.ch = false;
+      }
+    }
   };
   cv.addEventListener('click', e => {
     const p = hit(e);
@@ -814,6 +868,12 @@ function fbDlg(c, im) {
     () => FBK.info,
     v => (FBK.info = v)
   );
+  const incBtn = tg(
+    'New number',
+    'On: every mark gets the next number. Off: the next marks share the previous number (a chord): one column in the tab and notes',
+    () => FBK.inc,
+    v => (FBK.inc = v)
+  );
   const eraseBtn = tg(
     'Erase',
     'Erase mode: a click removes a mark',
@@ -891,6 +951,7 @@ function fbDlg(c, im) {
     h('span', {cls: 'sep'}),
     fillBtn,
     infoBtn,
+    incBtn,
     eraseBtn,
     h(
       'button',

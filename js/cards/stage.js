@@ -95,7 +95,6 @@ function stage(c) {
   const st = $('#stage');
   st.innerHTML = '';
   const im = c.imgs[V.ci];
-  fbBtnUpd(im);
   if (!im) {
     st.append(
       h('p', {cls: 'mut', style: 'margin:auto'}, 'No image — paste (Ctrl+V) or use the image button')
@@ -796,14 +795,41 @@ function toolbar(c) {
     b(ic('menu'), 'Training panel', () => setLeft(!V.lp), 'lpb'),
     b(ic('tune'), 'Card settings', () => setDrawer(true)),
     b(ic('image'), 'Add or replace image — paste, file or video link', () => imageDlg(c)),
-    b(ic('fretboard'), 'Add a fretboard diagram', () => fbDlg(c)),
-    Object.assign(
-      b(ic('edit'), 'Edit this fretboard diagram', () => {
-        const im = c.imgs[V.ci];
-        if (im && im.fb) fbDlg(c, im);
-      }),
-      {id: 'fbedit'}
-    ),
+    (() => {
+      /* click: create a diagram, or edit the current one if it is a diagram; hold: always a new diagram */
+      let t = 0,
+        long = false;
+      const stop = () => clearTimeout(t);
+      return h(
+        'button',
+        {
+          cls: 'tb',
+          title: 'Fretboard diagram — click: create, or edit the open one · hold: add a new one',
+          style: 'touch-action:manipulation;-webkit-touch-callout:none;user-select:none',
+          onpointerdown: () => {
+            long = false;
+            stop();
+            t = setTimeout(() => {
+              long = true;
+              fbDlg(c);
+            }, 500);
+          },
+          onpointerup: stop,
+          onpointerleave: stop,
+          onpointercancel: stop,
+          oncontextmenu: e => e.preventDefault(),
+          onclick: () => {
+            if (long) {
+              long = false;
+              return;
+            }
+            const im = c.imgs[V.ci];
+            im && im.fb ? fbDlg(c, im) : fbDlg(c);
+          }
+        },
+        ic('fretboard')
+      );
+    })(),
     b(ic('content_copy'), 'Copy image to the clipboard (without drawings)', () => copyImg(c)),
     b(
       ic('delete'),
