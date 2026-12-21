@@ -76,8 +76,10 @@ function carousel(c) {
   );
 }
 /* ---- drawings: pen strokes {c,w,a,p:[[x,y]..]} and text labels {tx,c,x,y,fs}; all coordinates are fractions of the image ---- */
-const TXF = '"Segoe UI",Arial,sans-serif';
-let TXC = null;
+const TXF = '"Segoe UI",Arial,sans-serif',
+  TXS = [12, 16, 20, 24, 32, 40, 52, 64, 80, 100, 130, 160];
+let TXC = null,
+  TXE = null; /* closes the open text editor (keeps the text, drops an empty one) */
 function txMeasure(s, W) {
   TXC = TXC || document.createElement('canvas').getContext('2d');
   const fs = ((s.fs || 24) * W) / 700,
@@ -98,8 +100,8 @@ function txDraw(x, s, W, H) {
   x.lineJoin = 'round';
   m.lines.forEach((l, i) => {
     const yy = py + i * m.fs * 1.2;
-    x.lineWidth = Math.max(2, m.fs / 7);
-    x.strokeStyle = light ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.75)';
+    x.lineWidth = 1;
+    x.strokeStyle = light ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.8)';
     x.strokeText(l, px, yy);
     x.fillStyle = s.c;
     x.fillText(l, px, yy);
@@ -326,6 +328,14 @@ function stage(c) {
     {capture: true, passive: false}
   );
   cv.onpointerdown = e => {
+    if (TXE) {
+      /* any click closes the open text editor; a right click only closes it */
+      TXE(true);
+      if (e.button == 2) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (pin || !V.tool) return;
     cv.setPointerCapture(e.pointerId);
     if (e.button == 2 || V.tool == 'eraser') {
@@ -384,6 +394,7 @@ function stage(c) {
     const end = ok => {
       if (done) return;
       done = true;
+      if (TXE === end) TXE = null;
       const v = ta.value.replace(/\s+$/, '');
       ta.remove();
       if (ok ? v.trim() : old) {
@@ -404,6 +415,7 @@ function stage(c) {
       }
     };
     ta.onblur = () => end(true);
+    TXE = end;
     iw.append(ta);
     size();
     ta.focus();
@@ -492,6 +504,43 @@ const curUpd = () => {
       V.tool == 'select' ? 'crosshair' : V.tool == 'eraser' ? 'cell' : V.tool == 'text' ? 'text' : PEN;
   }
 };
+function txSizeMenu(btn) {
+  document.querySelectorAll('.txmenu').forEach(x => x.remove());
+  const r = btn.getBoundingClientRect(),
+    m = h(
+      'div',
+      {
+        cls: 'txmenu',
+        style:
+          'position:fixed;z-index:200;background:var(--s2);border-radius:14px;padding:6px;box-shadow:0 8px 30px #000a;' +
+          'max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;min-width:92px;' +
+          'left:' + Math.max(6, Math.min(r.left, innerWidth - 110)) + 'px;top:' + (r.bottom + 4) + 'px'
+      },
+      h('div', {cls: 'mut', style: 'font-size:11px;padding:2px 8px'}, 'Font size'),
+      ...TXS.map(n =>
+        h(
+          'button',
+          {
+            cls: 'chip' + (n == (V.tsz || 24) ? ' on' : ''),
+            style: 'text-align:left;padding:6px 12px',
+            onclick: () => {
+              V.tsz = n;
+              m.remove();
+              $('#dp').replaceWith(dpanel());
+            }
+          },
+          n
+        )
+      )
+    );
+  document.body.append(m);
+  const off = e => {
+    if (m.contains(e.target)) return;
+    m.remove();
+    document.removeEventListener('pointerdown', off, true);
+  };
+  setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+}
 function dpanel() {
   curUpd();
   const c = cur(),
@@ -526,30 +575,47 @@ function dpanel() {
     })
   );
   const im = () => c.imgs[V.ci];
+  /* text tool: the size is written under the icon; right click or long press opens the list of sizes */
+  const txBtn = () => {
+    const b = t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line). Right click / long press: font size'),
+      click = b.onclick;
+    let lp = 0,
+      fired = false;
+    b.style.flexDirection = 'column';
+    b.style.gap = '0';
+    b.append(h('small', {style: 'font-size:9px;line-height:1;margin-top:-1px;opacity:.8'}, V.tsz || 24));
+    const menu = () => {
+      fired = true;
+      txSizeMenu(b);
+    };
+    b.oncontextmenu = e => {
+      e.preventDefault();
+      menu();
+    };
+    b.onpointerdown = e => {
+      fired = false;
+      clearTimeout(lp);
+      if (e.pointerType != 'mouse') lp = setTimeout(menu, 500);
+    };
+    ['onpointerup', 'onpointerleave', 'onpointercancel'].forEach(k => (b[k] = () => clearTimeout(lp)));
+    b.onclick = e => {
+      if (fired) {
+        fired = false;
+        return;
+      }
+      click.call(b, e);
+    };
+    return b;
+  };
   return h(
     'div',
     {id: 'dp'},
     t('edit', 'pen', 'Pen'),
     t('brush', 'marker', 'Marker'),
     t('highlight', 'hl', 'Highlighter'),
-    t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line)'),
+    txBtn(),
     t('eraser', 'eraser', 'Eraser (right mouse button also erases)'),
     t('crop', 'select', 'Select area to turn into a new card'),
-    V.tool == 'text' &&
-      h(
-        'button',
-        {
-          cls: 'tb',
-          title: 'Text size (click to change)',
-          style: 'font-size:12px;font-weight:700',
-          onclick: () => {
-            const L = [16, 24, 36, 52];
-            V.tsz = L[(L.indexOf(V.tsz || 24) + 1) % L.length];
-            $('#dp').replaceWith(dpanel());
-          }
-        },
-        'A' + (V.tsz || 24)
-      ),
     V.tool == 'select' &&
       V.sel &&
       h(
@@ -738,7 +804,7 @@ function imageDlg(c, o = {}) {
     err = h('div', {cls: 'mut', style: 'font-size:12px;min-height:16px;margin:2px 4px'}),
     nums = h('div', {cls: 'inums'}),
     ib = (n, ti, f) => h('button', {type: 'button', cls: 'tb', title: ti, onclick: f}, ic(n, 20)),
-    modeBtn = h('button', {type: 'button', cls: 'chip', style: 'padding:8px 12px', onclick: () => {
+    modeBtn = h('button', {type: 'button', cls: 'chip on', style: 'width:112px;padding:8px 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none', onclick: () => {
       P.replace = !P.replace;
       paintMode();
     }}),
@@ -902,7 +968,7 @@ function imageDlg(c, o = {}) {
       {cls: 'row', style: 'margin:0 0 6px;gap:4px;align-items:center'},
       modeBtn,
       pasteBtn,
-      ib('image', 'Choose an image file…', () => fi.click()),
+      ib('folder_open', 'Choose an image file…', () => fi.click()),
       copyBtn,
       dataBtn,
       editBtn,
@@ -936,6 +1002,18 @@ function toolbar(c) {
     'div',
     {id: 'tbar'},
     b(ic('menu'), 'Training panel', () => setLeft(!V.lp), 'lpb'),
+    b(
+      ic('menu'),
+      'Hide / show the training panel',
+      e => {
+        const hid = !S.set.lpHide;
+        S.set.lpHide = hid;
+        $('#root').classList.toggle('nolp', hid);
+        e.currentTarget.classList.toggle('g', hid);
+        save();
+      },
+      'lpw' + (S.set.lpHide ? ' g' : '')
+    ),
     b(ic('tune'), 'Card settings', () => setDrawer(true)),
     b(ic('image'), 'Images — view, add, replace, copy, delete', () => imageDlg(c)),
     (() => {

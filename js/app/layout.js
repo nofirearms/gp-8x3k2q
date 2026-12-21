@@ -34,7 +34,7 @@ function draw() {
     });
     return;
   }
-  r.className = '';
+  r.className = S.set.lpHide ? 'nolp' : '';
   r.style.display = '';
   const left = h('div', {id: 'left', cls: V.lp ? 'open' : ''});
   left.append(...trainPanel(c).filter(Boolean));

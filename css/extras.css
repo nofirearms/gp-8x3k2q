@@ -251,3 +251,18 @@ dialog.imw {
   align-items: center;
   overflow-x: auto;
 }
+
+/* hide the training panel on wide screens */
+@media (min-width: 801px) {
+  #root.nolp {
+    grid-template-columns: 1fr;
+  }
+  #root.nolp #left {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .lpw {
+    display: none;
+  }
+}
