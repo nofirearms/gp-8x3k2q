@@ -54,6 +54,25 @@ function fbIcon(s, size = 20) {
   return e;
 }
 
+/* ---------- diagram data as text (copy it here, paste it into another card) ---------- */
+const FB_TYPE = 'guitar-practice-fretboard';
+const fbDataText = m => JSON.stringify({type: FB_TYPE, v: 1, fb: m});
+function fbParse(t) {
+  try {
+    const j = JSON.parse(t);
+    if (j && j.type === FB_TYPE && j.fb && Array.isArray(j.fb.dots)) return fbNorm(j.fb);
+  } catch (e) {}
+  return null;
+}
+async function fbCopyData(m) {
+  try {
+    await navigator.clipboard.writeText(fbDataText(m));
+    toast('Diagram data copied');
+  } catch (e) {
+    toast('Could not copy' + (e && e.name ? ' (' + e.name + ')' : ''));
+  }
+}
+
 /* ---------- model ---------- */
 function fbNorm(m) {
   m = m || {};
@@ -654,24 +673,16 @@ function fbThumb(im) {
     cv.height = H;
     const x = cv.getContext('2d');
     x.drawImage(src, 0, 0, W, H);
-    x.lineCap = x.lineJoin = 'round';
-    (im.strokes || []).forEach(st => {
-      x.globalAlpha = st.a || 1;
-      x.strokeStyle = st.c;
-      x.lineWidth = ((st.w || 3) * W) / 700;
-      x.beginPath();
-      st.p.forEach((q, j) => (j ? x.lineTo(q[0] * W, q[1] * H) : x.moveTo(q[0] * W, q[1] * H)));
-      x.stroke();
-    });
+    drawStrokes(x, im.strokes, W, H);
   })();
   return cv;
 }
 /* ---------- editor dialog ---------- */
-function fbDlg(c, im) {
+function fbDlg(c, im, init) {
   const d = $('#md');
   if (d.open) return;
   const isNew = !im,
-    m = im ? fbNorm(JSON.parse(JSON.stringify(im.fb))) : fbNew(),
+    m = init ? fbNorm(init) : im ? fbNorm(JSON.parse(JSON.stringify(im.fb))) : fbNew(),
     pf = (S.set && S.set.fb) || {};
   if (!FBK) {
     const k = pf.mkr || {};
@@ -1250,7 +1261,53 @@ function fbDlg(c, im) {
       h('button', {cls: 'g', onclick: () => finish(false)}, ic('check', 18), 'Apply'),
       !isNew ? h('button', {title: 'Keep the original and add this as another diagram', onclick: () => finish(true)}, 'Save as new') : null,
       h('button', {onclick: () => d.close()}, 'Cancel'),
+      !isNew
+        ? h(
+            'button',
+            {
+              title: 'Delete this diagram from the card',
+              onclick: async () => {
+                if (!(await ask('Delete this diagram?'))) return;
+                const i = c.imgs.indexOf(im);
+                if (i < 0 || !S.cards.includes(c)) return;
+                c.imgs.splice(i, 1);
+                V.ci = Math.max(0, Math.min(V.ci, c.imgs.length - 1));
+                d.close();
+                save();
+                draw();
+              }
+            },
+            ic('delete', 16),
+            'Delete'
+          )
+        : null,
       h('span', {style: 'flex:1'}),
+      h('button', {style: sm, title: 'Copy the diagram data as text — paste it into another card', onclick: () => fbCopyData(m)}, ic('code', 16), 'Copy data'),
+      h(
+        'button',
+        {
+          style: sm,
+          title: 'Paste diagram data from the clipboard (replaces what is in this window)',
+          onclick: async () => {
+            let t = '';
+            try {
+              t = await navigator.clipboard.readText();
+            } catch (e) {
+              toast('Could not read the clipboard');
+              return;
+            }
+            const p = fbParse(t);
+            if (!p) {
+              toast('No diagram data in the clipboard');
+              return;
+            }
+            d.addEventListener('close', () => fbDlg(c, im, p), {once: true});
+            d.close();
+          }
+        },
+        ic('content_paste', 16),
+        'Paste data'
+      ),
       h('button', {style: sm, title: 'Copy everything that is shown as an image', onclick: () => fbCopy(fbBuild(m))}, ic('content_copy', 16), 'Copy'),
       h('button', {style: sm, title: 'Copy only the part of the board with marks', onclick: () => fbCopy(fbBuild(m, 2, true))}, 'Copy area'),
       h('button', {style: sm, title: 'Download as PNG', onclick: () => fbSave(fbBuild(m), 'fretboard.png')}, ic('download', 16), 'PNG')

@@ -726,15 +726,7 @@ function thumb(im) {
         cv.height = H;
         const x = cv.getContext('2d');
         x.drawImage(i, 0, 0, W, H);
-        x.lineCap = x.lineJoin = 'round';
-        (im.strokes || []).forEach(st => {
-          x.globalAlpha = st.a || 1;
-          x.strokeStyle = st.c;
-          x.lineWidth = ((st.w || 3) * W) / 700;
-          x.beginPath();
-          st.p.forEach((q, j) => (j ? x.lineTo(q[0] * W, q[1] * H) : x.moveTo(q[0] * W, q[1] * H)));
-          x.stroke();
-        });
+        drawStrokes(x, im.strokes, W, H);
         res();
       },
       hit = THC.get(im.id);

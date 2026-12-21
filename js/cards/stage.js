@@ -75,13 +75,65 @@ function carousel(c) {
     h('button', {cls: 'ib', title: 'Next image', onclick: () => go(V.ci + 1)}, ic('chevron_right', 22))
   );
 }
+/* ---- drawings: pen strokes {c,w,a,p:[[x,y]..]} and text labels {tx,c,x,y,fs}; all coordinates are fractions of the image ---- */
+const TXF = '"Segoe UI",Arial,sans-serif';
+let TXC = null;
+function txMeasure(s, W) {
+  TXC = TXC || document.createElement('canvas').getContext('2d');
+  const fs = ((s.fs || 24) * W) / 700,
+    lines = String(s.tx).split('\n');
+  TXC.font = '600 ' + fs + 'px ' + TXF;
+  return {fs, lines, w: Math.max(...lines.map(l => TXC.measureText(l).width)), h: lines.length * fs * 1.2};
+}
+function txDraw(x, s, W, H) {
+  const m = txMeasure(s, W),
+    px = s.x * W,
+    py = s.y * H,
+    n = parseInt(String(s.c).slice(1), 16),
+    light = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140;
+  x.globalAlpha = 1;
+  x.font = '600 ' + m.fs + 'px ' + TXF;
+  x.textBaseline = 'top';
+  x.textAlign = 'left';
+  x.lineJoin = 'round';
+  m.lines.forEach((l, i) => {
+    const yy = py + i * m.fs * 1.2;
+    x.lineWidth = Math.max(2, m.fs / 7);
+    x.strokeStyle = light ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.75)';
+    x.strokeText(l, px, yy);
+    x.fillStyle = s.c;
+    x.fillText(l, px, yy);
+  });
+}
+const txHit = (s, px, py, W, H) => {
+  const m = txMeasure(s, W),
+    x0 = s.x * W,
+    y0 = s.y * H;
+  return px >= x0 - 6 && px <= x0 + m.w + 6 && py >= y0 - 6 && py <= y0 + m.h + 6;
+};
+function drawStrokes(x, strokes, W, H) {
+  x.lineCap = x.lineJoin = 'round';
+  (strokes || []).forEach(s => {
+    if (s.tx != null) {
+      txDraw(x, s, W, H);
+      return;
+    }
+    x.globalAlpha = s.a || 1;
+    x.strokeStyle = s.c;
+    x.lineWidth = ((s.w || 3) * W) / 700;
+    x.beginPath();
+    s.p.forEach((q, j) => (j ? x.lineTo(q[0] * W, q[1] * H) : x.moveTo(q[0] * W, q[1] * H)));
+    x.stroke();
+  });
+  x.globalAlpha = 1;
+}
 const BR = {pen: {w: 3, a: 1}, marker: {w: 8, a: 1}, hl: {w: 18, a: 0.35}};
-function zoomBy(f, abs) {
+function zoomBy(f, abs, quiet) {
   V.zoom = abs || Math.max(0.25, Math.min(5, V.zoom * f));
   const c0 = cur();
   if (c0) {
     c0.zoom = V.zoom;
-    save();
+    if (!quiet) save();
   }
   const img = $('#stage img');
   if (img) {
@@ -118,7 +170,8 @@ function stage(c) {
     return;
   }
   const img = h('img'),
-    cv = h('canvas', {cls: 'on'});
+    cv = h('canvas', {cls: 'on'}),
+    iw = h('div', {cls: 'iw'}, img, cv);
   let cu = null;
   if (V.zoom != 1 && V.fitW) {
     img.style.maxWidth = img.style.maxHeight = 'none';
@@ -137,17 +190,7 @@ function stage(c) {
     cv.width = img.clientWidth;
     cv.height = img.clientHeight;
     const x = cv.getContext('2d');
-    x.lineCap = x.lineJoin = 'round';
-    im.strokes.forEach(s => {
-      x.globalAlpha = s.a || 1;
-      x.strokeStyle = s.c;
-      x.lineWidth = ((s.w || 3) * cv.width) / 700;
-      x.beginPath();
-      s.p.forEach((q, j) =>
-        j ? x.lineTo(q[0] * cv.width, q[1] * cv.height) : x.moveTo(q[0] * cv.width, q[1] * cv.height)
-      );
-      x.stroke();
-    });
+    drawStrokes(x, im.strokes, cv.width, cv.height);
     if (V.sel && V.tool == 'select') {
       const q = V.sel,
         X = Math.min(q.x0, q.x1) * cv.width,
@@ -182,8 +225,10 @@ function stage(c) {
   };
   const erase = e => {
     const [x, y, r] = pos(e);
-    im.strokes = im.strokes.filter(
-      s => !s.p.some(q => Math.hypot(q[0] * r.width - x, q[1] * r.height - y) < 14)
+    im.strokes = im.strokes.filter(s =>
+      s.tx != null
+        ? !txHit(s, x, y, r.width, r.height)
+        : !s.p.some(q => Math.hypot(q[0] * r.width - x, q[1] * r.height - y) < 14)
     );
   };
   cv.oncontextmenu = e => e.preventDefault();
@@ -290,6 +335,8 @@ function stage(c) {
       const [x, y, r] = pos(e);
       V.sel = {x0: x / r.width, y0: y / r.height, x1: x / r.width, y1: y / r.height};
       cu = {sel: 1};
+    } else if (V.tool == 'text') {
+      cu = {txp: pos(e)};
     } else {
       const b = BR[V.tool];
       cu = {c: V.col, w: b.w, a: b.a, p: []};
@@ -304,10 +351,71 @@ function stage(c) {
       const [x, y, r] = pos(e);
       V.sel.x1 = Math.max(0, Math.min(1, x / r.width));
       V.sel.y1 = Math.max(0, Math.min(1, y / r.height));
-    } else cu.er ? erase(e) : add(e);
+    } else if (cu.txp) return;
+    else cu.er ? erase(e) : add(e);
     paint();
   };
+  cv.onmousedown = e => e.preventDefault();
+  /* text tool: a click on the image opens an inline editor (a click on an existing label edits it) */
+  const openTx = ([x, y, r]) => {
+    const W = r.width,
+      H = r.height,
+      old = [...im.strokes].reverse().find(s => s.tx != null && txHit(s, x, y, W, H)),
+      fs0 = V.tsz || 24,
+      s0 = old || {tx: '', c: V.col, x: x / W, y: Math.max(0, (y - fs0 * 0.6 * (W / 700)) / H), fs: fs0};
+    if (old) im.strokes.splice(im.strokes.indexOf(old), 1);
+    paint();
+    const px = () => (s0.fs * W) / 700,
+      ta = h('textarea', {
+        rows: 1,
+        value: s0.tx,
+        placeholder: 'Text',
+        style:
+          'position:absolute;z-index:5;margin:0;resize:none;overflow:hidden;box-sizing:content-box;outline:none;' +
+          'padding:0 3px;background:rgba(0,0,0,.4);border:1px dashed #fff;border-radius:4px;' +
+          'left:' + s0.x * 100 + '%;top:' + s0.y * 100 + '%;color:' + s0.c + ';font:600 ' + px() + 'px/1.2 ' + TXF
+      });
+    const size = () => {
+      const m = txMeasure({tx: ta.value || 'M', fs: s0.fs}, W);
+      ta.style.width = Math.ceil(m.w) + 14 + 'px';
+      ta.style.height = Math.ceil(m.h) + 'px';
+    };
+    let done = false;
+    const end = ok => {
+      if (done) return;
+      done = true;
+      const v = ta.value.replace(/\s+$/, '');
+      ta.remove();
+      if (ok ? v.trim() : old) {
+        if (ok) im.strokes.push({...s0, tx: v});
+        else im.strokes.push(old);
+      }
+      paint();
+    };
+    ta.oninput = size;
+    ta.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key == 'Escape') {
+        e.preventDefault();
+        end(false);
+      } else if (e.key == 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        end(true);
+      }
+    };
+    ta.onblur = () => end(true);
+    iw.append(ta);
+    size();
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  };
   cv.onpointerup = () => {
+    if (cu && cu.txp) {
+      const p = cu.txp;
+      cu = null;
+      openTx(p);
+      return;
+    }
     if (cu && cu.sel) {
       const q = V.sel;
       if (Math.abs(q.x1 - q.x0) < 0.01 || Math.abs(q.y1 - q.y0) < 0.01) V.sel = null;
@@ -322,7 +430,7 @@ function stage(c) {
       zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15);
     }
   };
-  st.append(h('div', {cls: 'iw'}, img, cv));
+  st.append(iw);
   curUpd();
 }
 async function selToCard() {
@@ -355,9 +463,14 @@ async function selToCard() {
     cv.width,
     cv.height
   );
-  const strokes = im.strokes
-    .filter(s => s.p.some(p => p[0] >= x0 && p[0] <= x0 + w && p[1] >= y0 && p[1] <= y0 + hh))
-    .map(s => ({...s, w: (s.w || 3) / w, p: s.p.map(p => [(p[0] - x0) / w, (p[1] - y0) / hh])}));
+  const inside = (px, py) => px >= x0 && px <= x0 + w && py >= y0 && py <= y0 + hh,
+    strokes = im.strokes
+      .filter(s => (s.tx != null ? inside(s.x, s.y) : s.p.some(p => inside(p[0], p[1]))))
+      .map(s =>
+        s.tx != null
+          ? {...s, x: (s.x - x0) / w, y: (s.y - y0) / hh, fs: (s.fs || 24) / w}
+          : {...s, w: (s.w || 3) / w, p: s.p.map(p => [(p[0] - x0) / w, (p[1] - y0) / hh])}
+      );
   V.sel = null;
   newCard({
     imgs: [{id: await mAdd(await new Promise(r => cv.toBlob(r, 'image/png'))), strokes}],
@@ -375,7 +488,8 @@ const curUpd = () => {
   const cv = $('#stage canvas');
   if (cv) {
     cv.classList.toggle('on', !!V.tool);
-    cv.style.cursor = V.tool == 'select' ? 'crosshair' : V.tool == 'eraser' ? 'cell' : PEN;
+    cv.style.cursor =
+      V.tool == 'select' ? 'crosshair' : V.tool == 'eraser' ? 'cell' : V.tool == 'text' ? 'text' : PEN;
   }
 };
 function dpanel() {
@@ -418,8 +532,24 @@ function dpanel() {
     t('edit', 'pen', 'Pen'),
     t('brush', 'marker', 'Marker'),
     t('highlight', 'hl', 'Highlighter'),
+    t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line)'),
     t('eraser', 'eraser', 'Eraser (right mouse button also erases)'),
     t('crop', 'select', 'Select area to turn into a new card'),
+    V.tool == 'text' &&
+      h(
+        'button',
+        {
+          cls: 'tb',
+          title: 'Text size (click to change)',
+          style: 'font-size:12px;font-weight:700',
+          onclick: () => {
+            const L = [16, 24, 36, 52];
+            V.tsz = L[(L.indexOf(V.tsz || 24) + 1) % L.length];
+            $('#dp').replaceWith(dpanel());
+          }
+        },
+        'A' + (V.tsz || 24)
+      ),
     V.tool == 'select' &&
       V.sel &&
       h(
@@ -591,82 +721,155 @@ function vthumb(im) {
   return b;
 }
 /* the one place where images and videos are added: preview, Apply / Cancel */
+/* Image panel: shows the images of the card (flip with the numbers below). Pasting or choosing a picture / video link / diagram data
+   either replaces the shown item or adds a new one, depending on the Replace / Add button. The window keeps one fixed size. */
 function imageDlg(c, o = {}) {
   const d = $('#md');
   if (d.open) return;
   d.innerHTML = '';
-  d.classList.add('wide');
-  const cu = c.imgs[V.ci],
-    hasCur = !!cu && !(cu.def && !(cu.strokes || []).length),
-    P = {blob: null, vid: null, url: '', mode: hasCur ? 'replace' : 'add'};
-  const pv = h('div', {cls: 'ipv'}),
-    err = h('div', {cls: 'mut', style: 'font-size:12px;min-height:16px'}),
-    ok = h('button', {cls: 'g', disabled: '', onclick: () => apply()}, ic('check', 18), 'Apply');
-  const clearUrl = () => {
-    if (P.url) {
-      URL.revokeObjectURL(P.url);
-      P.url = '';
-    }
+  d.classList.add('wide', 'imw');
+  const real = i => !!c.imgs[i] && !(c.imgs[i].def && !(c.imgs[i].strokes || []).length),
+    fromOutside = !!(o.blob || o.link || o.fb),
+    P = {replace: !fromOutside && real(V.ci)},
+    ci0 = V.ci;
+  let changed = false,
+    rt = 0;
+  const pv = h('div', {cls: 'ipv fx'}),
+    err = h('div', {cls: 'mut', style: 'font-size:12px;min-height:16px;margin:2px 4px'}),
+    nums = h('div', {cls: 'inums'}),
+    ib = (n, ti, f) => h('button', {type: 'button', cls: 'tb', title: ti, onclick: f}, ic(n, 20)),
+    modeBtn = h('button', {type: 'button', cls: 'chip', style: 'padding:8px 12px', onclick: () => {
+      P.replace = !P.replace;
+      paintMode();
+    }}),
+    copyBtn = ib('content_copy', 'Copy the image to the clipboard (without drawings)', () => copyImg(c)),
+    dataBtn = ib('code', 'Copy the diagram data (paste it into another card)', () => {
+      const im = c.imgs[V.ci];
+      if (im && im.fb) fbCopyData(fbNorm(im.fb));
+    }),
+    editBtn = ib('edit', 'Edit this fretboard diagram', () => {
+      const im = c.imgs[V.ci];
+      if (!im || !im.fb) return;
+      d.addEventListener('close', () => fbDlg(c, im), {once: true});
+      d.close();
+    }),
+    delBtn = ib('delete', 'Delete this image', async () => {
+      if (!c.imgs[V.ci]) return;
+      if (!(await ask('Delete this image?'))) return;
+      if (!c.imgs[V.ci]) return;
+      c.imgs.splice(V.ci, 1);
+      V.ci = Math.max(0, V.ci - 1);
+      changed = true;
+      err.textContent = '';
+      refresh();
+    });
+  const paintMode = () => {
+    modeBtn.replaceChildren(ic(P.replace ? 'swap_horiz' : 'add', 18), P.replace ? 'Replace' : 'Add');
+    modeBtn.title = P.replace
+      ? 'New pictures replace the image shown here (click to add them as new images instead)'
+      : 'New pictures are added as new images (click to replace the image shown here instead)';
   };
-  const show = () => {
+  const refresh = async () => {
+    const my = ++rt,
+      im = c.imgs[V.ci],
+      shown = real(V.ci);
+    nums.replaceChildren(
+      ...c.imgs.map((_, i) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            cls: 'chip' + (i == V.ci ? ' on' : ''),
+            style: 'padding:6px 0;min-width:36px;text-align:center',
+            onclick: () => {
+              V.ci = i;
+              err.textContent = '';
+              refresh();
+            }
+          },
+          i + 1
+        )
+      )
+    );
+    copyBtn.style.opacity = !im || im.vid ? 0.35 : '';
+    delBtn.style.opacity = !im ? 0.35 : '';
+    dataBtn.style.display = editBtn.style.display = im && im.fb ? '' : 'none';
     pv.replaceChildren();
-    if (P.blob) pv.append(h('img', {src: P.url}));
-    else if (P.vid) pv.append(vframe(P.vid));
-    else
+    if (!im || !shown) {
       pv.append(
         h(
           'div',
-          {cls: 'mut', style: 'text-align:center;padding:30px 10px'},
-          'Press Ctrl+V to paste an image, drop a file here, choose a file or enter a video link'
+          {cls: 'mut', style: 'text-align:center;padding:20px;font-size:13px'},
+          'No image yet — paste (Ctrl+V), choose a file, drop it here or enter a video link'
         )
       );
-    if (P.blob || P.vid) ok.removeAttribute('disabled');
-    else ok.setAttribute('disabled', '');
+      return;
+    }
+    if (im.vid) pv.append(vframe(im.vid));
+    else {
+      const u = await imUrl(im);
+      if (my != rt) return;
+      pv.append(h('img', {src: u}));
+    }
   };
-  const setBlob = b => {
-    if (!b) return;
-    clearUrl();
-    P.blob = b;
-    P.vid = null;
-    P.url = URL.createObjectURL(b);
-    link.value = '';
+  const place = item => {
+    if (!S.cards.includes(c)) {
+      d.close();
+      return;
+    }
+    if (P.replace && real(V.ci)) c.imgs[V.ci] = item;
+    else {
+      c.imgs = c.imgs.filter(im => !(im.def && !(im.strokes || []).length));
+      c.imgs.push(item);
+      V.ci = c.imgs.length - 1;
+    }
+    changed = true;
     err.textContent = '';
-    show();
+    refresh();
+  };
+  const setBlob = async b => {
+    if (!b) return;
+    try {
+      place({id: await mAdd(await shrink(b)), strokes: []});
+    } catch (e) {
+      err.textContent = 'Could not read this image';
+    }
   };
   const setLink = t => {
     const v = parseVideo(t);
     if (!v) {
-      err.textContent =
-        'Unsupported link. Use a YouTube or Vimeo link, or a direct video file (.mp4, .webm).';
+      err.textContent = 'Unsupported link. Use a YouTube or Vimeo link, or a direct video file (.mp4, .webm).';
       return false;
     }
-    clearUrl();
-    P.vid = v;
-    P.blob = null;
-    err.textContent = '';
-    show();
+    place({vid: v, strokes: []});
     return true;
   };
+  /* text from the clipboard: a video link or the data of a fretboard diagram */
+  const setText = t => {
+    t = (t || '').trim();
+    const fb = fbParse(t);
+    if (fb) {
+      place({fb, strokes: []});
+      return true;
+    }
+    if (parseVideo(t)) return setLink(t);
+    return false;
+  };
   const link = h('input', {
-    placeholder: 'Video link: YouTube, Vimeo or a direct .mp4 / .webm',
-    style: 'flex:1;min-width:0',
-    oninput: () => {
-      const t = link.value.trim();
-      if (t && parseVideo(t)) setLink(t);
-    },
-    onchange: () => {
-      const t = link.value.trim();
-      if (t && !parseVideo(t)) setLink(t);
-    },
+    placeholder: 'Video link (YouTube, Vimeo, .mp4 / .webm)',
+    style: 'flex:1;min-width:150px',
     onkeydown: e => {
       if (e.key == 'Enter') {
         e.preventDefault();
-        const t = link.value.trim();
-        if (t && !P.vid) setLink(t);
-        else if (P.vid || P.blob) apply();
+        go();
       }
     }
   });
+  const go = () => {
+    const t = link.value.trim();
+    if (t && setText(t)) link.value = '';
+    else if (t) err.textContent = 'Unsupported link. Use a YouTube or Vimeo link, or a direct video file (.mp4, .webm).';
+  };
   const fi = h('input', {
     type: 'file',
     accept: 'image/*',
@@ -677,115 +880,55 @@ function imageDlg(c, o = {}) {
       if (f) setBlob(f);
     }
   });
-  const pasteBtn = h(
-    'button',
-    {
-      title: 'Paste an image or a video link from the clipboard',
-      onclick: async () => {
-        try {
-          for (const it of await navigator.clipboard.read()) {
-            const t = it.types.find(x => x.startsWith('image/'));
-            if (t) {
-              setBlob(await it.getType(t));
-              return;
-            }
-            if (it.types.includes('text/plain')) {
-              const tx = (await (await it.getType('text/plain')).text()).trim();
-              if (parseVideo(tx)) {
-                link.value = tx;
-                setLink(tx);
-                return;
-              }
-            }
-          }
-          err.textContent = 'No image or video link in the clipboard';
-        } catch (e) {
-          err.textContent = 'Could not read the clipboard — press Ctrl+V here instead';
+  const pasteBtn = ib('content_paste', 'Paste an image, a video link or diagram data from the clipboard', async () => {
+    try {
+      for (const it of await navigator.clipboard.read()) {
+        const t = it.types.find(x => x.startsWith('image/'));
+        if (t) {
+          await setBlob(await it.getType(t));
+          return;
         }
+        if (it.types.includes('text/plain') && setText(await (await it.getType('text/plain')).text())) return;
       }
-    },
-    ic('content_paste', 18),
-    'Paste'
-  );
-  const mb = (m, l) => {
-    const b = h(
-      'button',
-      {
-        cls: 'chip' + (P.mode == m ? ' on' : ''),
-        onclick: () => {
-          P.mode = m;
-          [...b.parentNode.children].forEach(x => x.classList.toggle('on', x === b));
-        }
-      },
-      l
-    );
-    return b;
-  };
-  async function apply() {
-    if (!(P.blob || P.vid)) return;
-    ok.setAttribute('disabled', '');
-    let item;
-    if (P.vid) item = {vid: P.vid, strokes: []};
-    else {
-      try {
-        item = {id: await mAdd(await shrink(P.blob)), strokes: []};
-      } catch (e) {
-        err.textContent = 'Could not read this image';
-        ok.removeAttribute('disabled');
-        return;
-      }
+      err.textContent = 'No image, video link or diagram data in the clipboard';
+    } catch (e) {
+      err.textContent = 'Could not read the clipboard — press Ctrl+V here instead';
     }
-    if (!S.cards.includes(c)) {
-      d.close();
-      return;
-    }
-    if (P.mode == 'replace' && c.imgs[V.ci]) c.imgs[V.ci] = item;
-    else {
-      c.imgs = c.imgs.filter(im => !(im.def && !(im.strokes || []).length));
-      c.imgs.push(item);
-      V.ci = c.imgs.length - 1;
-    }
-    d.close();
-    draw();
-  }
+  });
   d.append(
-    ...[
-      h('h3', {}, 'Image'),
-      hasCur
-        ? h(
-            'div',
-            {cls: 'row', style: 'margin:0 0 6px'},
-            mb('replace', 'Replace current image'),
-            mb('add', 'Add as new image')
-          )
-        : null,
-      h(
-        'div',
-        {cls: 'row', style: 'margin:0 0 6px'},
-        pasteBtn,
-        h('button', {onclick: () => fi.click()}, ic('image', 18), 'Choose file…'),
-        fi
-      ),
-      h('div', {cls: 'row', style: 'margin:0 0 6px;flex-wrap:nowrap'}, ic('link', 18), link),
-      pv,
-      err,
-      h('div', {cls: 'row'}, ok, h('button', {onclick: () => d.close()}, 'Cancel'))
-    ].filter(Boolean)
+    h('h3', {}, 'Image'),
+    h(
+      'div',
+      {cls: 'row', style: 'margin:0 0 6px;gap:4px;align-items:center'},
+      modeBtn,
+      pasteBtn,
+      ib('image', 'Choose an image file…', () => fi.click()),
+      copyBtn,
+      dataBtn,
+      editBtn,
+      delBtn,
+      h('span', {style: 'flex:1;min-width:8px'}),
+      link,
+      ib('check', 'Add the video link', go),
+      fi
+    ),
+    pv,
+    err,
+    h('div', {cls: 'row', style: 'flex-wrap:nowrap;align-items:center'}, nums, h('button', {onclick: () => d.close()}, 'Close'))
   );
   d.onclose = () => {
     IMG = null;
-    clearUrl();
-    d.classList.remove('wide');
+    d.classList.remove('wide', 'imw');
     d.onclose = null;
+    if ((changed || V.ci != ci0) && S.cards.includes(c) && cur() === c) draw();
   };
-  IMG = {setBlob, setLink};
-  show();
+  IMG = {setBlob, setLink, setText};
+  paintMode();
+  refresh();
   d.showModal();
   if (o.blob) setBlob(o.blob);
-  else if (o.link) {
-    link.value = o.link;
-    setLink(o.link);
-  }
+  else if (o.fb) place({fb: o.fb, strokes: []});
+  else if (o.link) setLink(o.link);
 }
 function toolbar(c) {
   const b = (t, ti, f, cls = '') => h('button', {cls: 'tb ' + cls, title: ti, onclick: f}, t);
@@ -794,7 +937,7 @@ function toolbar(c) {
     {id: 'tbar'},
     b(ic('menu'), 'Training panel', () => setLeft(!V.lp), 'lpb'),
     b(ic('tune'), 'Card settings', () => setDrawer(true)),
-    b(ic('image'), 'Add or replace image — paste, file or video link', () => imageDlg(c)),
+    b(ic('image'), 'Images — view, add, replace, copy, delete', () => imageDlg(c)),
     (() => {
       /* click: create a diagram, or edit the current one if it is a diagram; hold: always a new diagram */
       let t = 0,
@@ -827,38 +970,51 @@ function toolbar(c) {
             im && im.fb ? fbDlg(c, im) : fbDlg(c);
           }
         },
-        ic('fretboard')
+        ic('guitar')
       );
     })(),
-    b(ic('content_copy'), 'Copy image to the clipboard (without drawings)', () => copyImg(c)),
-    b(
-      ic('delete'),
-      'Remove image',
-      async () => {
-        if (!c.imgs[V.ci]) return;
-        if (!(await ask('Delete this image?'))) return;
-        if (!c.imgs[V.ci]) return;
-        c.imgs.splice(V.ci, 1);
-        V.ci = Math.max(0, V.ci - 1);
-        draw();
-      },
-      'd'
-    ),
-    b(ic('zoom_out'), 'Zoom out', () => zoomBy(1 / 1.25), 'zm'),
-    h(
-      'button',
-      {
-        cls: 'tb zm',
-        id: 'zl',
-        style: 'width:auto;font-size:12px;padding:0 4px',
-        title: 'Reset zoom',
-        onclick: () => zoomBy(0, 1)
-      },
-      Math.round(V.zoom * 100) + '%'
-    ),
-    b(ic('zoom_in'), 'Zoom in', () => zoomBy(1.25), 'zm'),
-
     b(ic('mic'), 'Audio recorder / editor', () => openAudioEditor({})),
+    /* zoom (wide screens): drag left / right, mouse wheel, right click resets */
+    (() => {
+      let sx = 0,
+        z0 = 1,
+        drag = false;
+      return h(
+        'button',
+        {
+          cls: 'tb zm',
+          title: 'Zoom — drag left / right or use the mouse wheel; right click resets to 100%',
+          style: 'flex-direction:column;gap:1px;touch-action:none;cursor:ew-resize;user-select:none',
+          onpointerdown: e => {
+            if (e.button !== 0) return;
+            drag = true;
+            sx = e.clientX;
+            z0 = V.zoom;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          },
+          onpointermove: e => {
+            if (drag) zoomBy(0, Math.max(0.25, Math.min(5, z0 * Math.pow(1.006, e.clientX - sx))), true);
+          },
+          onpointerup: () => {
+            if (drag) {
+              drag = false;
+              zoomBy(1);
+            }
+          },
+          onpointercancel: () => (drag = false),
+          oncontextmenu: e => {
+            e.preventDefault();
+            zoomBy(0, 1);
+          },
+          onwheel: e => {
+            e.preventDefault();
+            zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1);
+          }
+        },
+        ic('search', 18),
+        h('small', {id: 'zl', style: 'font-size:10px;line-height:1;opacity:.75'}, Math.round(V.zoom * 100) + '%')
+      );
+    })(),
     b(ic('bar_chart'), 'Card statistics', () => statsModal(c.name || 'Untitled', c, true)),
     b(ic('save'), 'Save', commit),
     b(ic('close'), 'Close card', () => closeCard(), 'd')

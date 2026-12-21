@@ -119,6 +119,14 @@ Object.assign(IC, {
 /* custom icon: fretboard with a mark */
 IC.fretboard =
   'M2 5h2.2v14H2zM4.2 6h17.8v1.4H4.2zM4.2 10.3h17.8v1.4H4.2zM4.2 14.6h17.8v1.4H4.2zM9.3 5h1.2v14H9.3zM14.7 5h1.2v14h-1.2zM20.1 5h1.2v14h-1.2zM12.1 9.2a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0z';
+/* guitar (diagram button), magnifier (zoom), text, swap, code (diagram data) */
+IC.guitar =
+  'M3 16a5 5 0 1 0 10 0 5 5 0 1 0-10 0zM7.7 12.5a3.8 3.8 0 1 0 7.6 0 3.8 3.8 0 1 0-7.6 0zM13.14 12.14L19.64 5.64 18.36 4.36 11.86 10.86zM20.06 6.06L22.26 3.86 20.14 1.74 17.94 3.94zM5.8 16.6a1.6 1.6 0 1 1 3.2 0 1.6 1.6 0 1 1-3.2 0z';
+IC.search =
+  'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z';
+IC.text_fields = 'M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z';
+IC.swap_horiz = 'M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z';
+IC.code = 'M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z';
 const ic = (n, s = 20) => {
   const e = document.createElementNS(NS, 'svg');
   e.setAttribute('viewBox', '0 0 24 24');

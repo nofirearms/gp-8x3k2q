@@ -245,6 +245,7 @@ TK.start(() => {
       statAdd(c, n, 0, 0);
     }
   });
+  tabTimes();
   upd();
   if (++tc % 30 == 0) save();
 }, 1000);

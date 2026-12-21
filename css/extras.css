@@ -208,3 +208,46 @@ dialog.fbw {
   border-radius: 12px;
   background: var(--s3);
 }
+
+/* v1.35 */
+.chip .tnm {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.chip .ttm {
+  font-size: 10px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* image panel: fixed height whatever is shown */
+dialog.imw {
+  width: min(720px, 96vw);
+}
+.ipv.fx {
+  height: min(50vh, 420px);
+  min-height: 0;
+  margin: 6px 0;
+}
+.ipv.fx img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.ipv.fx iframe,
+.ipv.fx video {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.inums {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+}

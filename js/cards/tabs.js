@@ -74,8 +74,8 @@ function tabs() {
       t.append(
         h(
           'button',
-          {cls: 'chip' + (id == V.cur ? ' on' : ''), onclick: () => showTab(id)},
-          c.name || 'Untitled',
+          {cls: 'chip' + (id == V.cur ? ' on' : ''), 'data-tid': id, onclick: () => showTab(id)},
+          h('span', {cls: 'tnm'}, h('span', {}, c.name || 'Untitled'), h('small', {cls: 'ttm', style: 'display:none'})),
           h(
             'span',
             {
@@ -136,6 +136,18 @@ function tabs() {
   );
   pzUpd();
   syUi();
+  tabTimes();
+}
+/* a card that is open as a training but is not the visible one shows its training time under its name */
+function tabTimes() {
+  V.tabs.forEach(id => {
+    const el = $('#top [data-tid="' + id + '"] .ttm'),
+      c = S.cards.find(x => x.id == id);
+    if (!el || !c) return;
+    const on = id != V.cur && V.mode[id] != 'edit';
+    el.style.display = on ? '' : 'none';
+    if (on) el.textContent = hms(c.time || 0);
+  });
 }
 function closeTab(id = V.cur) {
   btStopCard();

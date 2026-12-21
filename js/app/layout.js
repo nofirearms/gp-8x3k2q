@@ -58,7 +58,7 @@ document.addEventListener('paste', e => {
     if (it) {
       e.preventDefault();
       IMG.setBlob(it.getAsFile());
-    }
+    } else if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName) && IMG.setText(cd ? cd.getData('text/plain') : '')) e.preventDefault();
     return;
   }
   if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -67,8 +67,12 @@ document.addEventListener('paste', e => {
     imageDlg(c, {blob: it.getAsFile()});
     return;
   }
-  const tx = cd ? cd.getData('text/plain').trim() : '';
-  if (tx && parseVideo(tx)) {
+  const tx = cd ? cd.getData('text/plain').trim() : '',
+    fb = tx ? fbParse(tx) : null;
+  if (fb) {
+    e.preventDefault();
+    imageDlg(c, {fb});
+  } else if (tx && parseVideo(tx)) {
     e.preventDefault();
     imageDlg(c, {link: tx});
   }
