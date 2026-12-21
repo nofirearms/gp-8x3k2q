@@ -532,7 +532,7 @@ function btDlg(o = {}) {
   };
   document.addEventListener('keydown', kd, true);
   const saveIt = () => {
-    const item = {name: nameIn.value.trim() || 'Backing ' + SY[cfg.style].label, ...snap()};
+    const item = {name: nameIn.value.trim(), ...snap()};
     saved = true;
     if (P) Object.assign(P, item);
     else {

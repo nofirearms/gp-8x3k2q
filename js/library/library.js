@@ -247,8 +247,9 @@ function libView(r) {
             stat(sub(f.id))[0] > 0 ||
             f.id === selF ||
             f.state == 'Info' ||
+            f.pin ||
             sub(f.id).includes(selF) ||
-            sub(f.id).some(i => (FMAP().get(i) || {}).state == 'Info')));
+            sub(f.id).some(i => (FMAP().get(i) || {}).state == 'Info' || (FMAP().get(i) || {}).pin)));
     const okf = f => {
       let v = okm.get(f.id);
       if (v === undefined) {
@@ -287,7 +288,7 @@ function libView(r) {
           cls:
             'fi' +
             (selF === (f ? f.id : null) ? ' on' : '') +
-            (n || inf ? '' : ' dim') +
+            (n || inf || (f && f.pin) ? '' : ' dim') +
             (f && f.state == 'Archived' ? ' arch' : '') +
             (inf ? ' info' : ''),
           style: 'margin-left:' + d * 14 + 'px' + (f && fcol(f) ? ';color:' + fcol(f) : ''),
@@ -322,6 +323,9 @@ function libView(r) {
               ic(col ? 'chevron_right' : 'expand_more', 18)
             )
           : h('span', {style: 'width:18px;flex:none'}),
+        f && f.pin
+          ? h('span', {title: f.pinMsg || '', style: 'display:inline-flex;color:#ff4d4d;margin-right:-2px'}, ic('push_pin', 16))
+          : null,
         ic(
           f
             ? f.trash

@@ -1014,7 +1014,7 @@ function toolbar(c) {
       },
       'lpw' + (S.set.lpHide ? ' g' : '')
     ),
-    b(ic('tune'), 'Card settings', () => setDrawer(true)),
+    b(ic('tune'), 'Card settings', () => setDrawer(true), 'lpb'),
     b(ic('image'), 'Images — view, add, replace, copy, delete', () => imageDlg(c)),
     (() => {
       /* click: create a diagram, or edit the current one if it is a diagram; hold: always a new diagram */

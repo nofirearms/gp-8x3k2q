@@ -330,11 +330,50 @@ function folderMenu(f, x, y) {
     ]);
   if (f)
     items.push(
+      f.pin
+        ? ['push_pin', 'Unpin', () => {
+            delete f.pin;
+            delete f.pinMsg;
+            save();
+            draw();
+          }]
+        : ['push_pin', 'Pin…', () => pinDlg(f)],
+      ...(f.pin ? [['edit', 'Pin message…', () => pinDlg(f)]] : []),
       ['bar_chart', 'Statistics…', () => statsFolder(f)],
       ['edit', 'Edit folder…', () => folderDlg(f)],
       ['delete', 'Delete folder…', () => delFolder(f.id)]
     );
   ctxMenu(x, y, items);
+}
+/* a pinned folder is always visible in the tree, marked with a red pin; the message shows on hover */
+function pinDlg(f) {
+  const d = $('#md');
+  if (d.open) return;
+  d.innerHTML = '';
+  const msg = h('input', {value: f.pinMsg || '', placeholder: 'Message (optional, shown when you hover over the pin)'}),
+    ok = () => {
+      f.pin = true;
+      const v = msg.value.trim();
+      if (v) f.pinMsg = v;
+      else delete f.pinMsg;
+      d.close();
+      save();
+      draw();
+    };
+  msg.onkeydown = e => {
+    if (e.key == 'Enter') {
+      e.preventDefault();
+      ok();
+    }
+  };
+  d.append(
+    h('h3', {}, f.pin ? 'Pin message' : 'Pin folder'),
+    h('div', {cls: 'mut', style: 'font-size:12px;margin:0 4px 8px'}, '“' + f.name + '” stays visible even when it has no cards for today.'),
+    msg,
+    h('div', {cls: 'row'}, h('button', {cls: 'g', onclick: ok}, 'OK'), h('button', {onclick: () => d.close()}, 'Cancel'))
+  );
+  d.showModal();
+  msg.focus();
 }
 function moveFolderDeck(f, deckId) {
   if (!f || f.deck == deckId) return;
