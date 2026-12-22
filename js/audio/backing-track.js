@@ -328,6 +328,7 @@ const BT = (() => {
     playing = false,
     uiCb = null,
     key = null,
+    mvol = null /* master volume changed in the card panel and not saved yet */,
     D = null;
   const subs = new Set(),
     KSC = new Map();
@@ -363,13 +364,14 @@ const BT = (() => {
     const nd = noise.getChannelData(0);
     for (let i = 0; i < nl; i++) nd[i] = R() * 2 - 1;
   }
+  const master = () => mvol ?? vols().master;
   function setMix() {
     if (!bus) return;
     const v = vols();
     bus.d.gain.value = v.d;
     bus.b.gain.value = v.b;
     bus.k.gain.value = v.k;
-    if (playing) mg.gain.value = v.master;
+    if (playing) mg.gain.value = master();
   }
   function nz(t, type, f, q, v, d, att) {
     const s = ctx.createBufferSource();
@@ -1703,7 +1705,7 @@ const BT = (() => {
     playing = true;
     const t = ctx.currentTime;
     mg.gain.cancelScheduledValues(t);
-    mg.gain.setValueAtTime(vols().master, t);
+    mg.gain.setValueAtTime(master(), t);
     setMix();
     timer = setInterval(sched, 25);
     raf();
@@ -1715,6 +1717,7 @@ const BT = (() => {
     timer = null;
     playing = false;
     key = null;
+    mvol = null;
     uiQ = [];
     if (mg && was) {
       const t = ctx.currentTime;
@@ -1734,6 +1737,11 @@ const BT = (() => {
     stop,
     setMix,
     vols,
+    master,
+    setMaster: x => {
+      mvol = x;
+      setMix();
+    },
     norm,
     playing: () => playing,
     key: () => key,

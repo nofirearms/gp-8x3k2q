@@ -99,6 +99,7 @@ function testSound() {
   click(false, false, ac.currentTime + 0.8);
 }
 function metStart(bpm) {
+  if (btOwn()) return; /* a backing track of the card is playing */
   if (mt) TK.stop(mt);
   AC();
   ac.resume();

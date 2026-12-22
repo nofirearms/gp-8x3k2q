@@ -63,33 +63,87 @@ function btOpen() {
     }
   btDlg({card: cur()});
 }
-function btBar() {
-  const val = h('span', {cls: 'mut', style: 'min-width:66px;text-align:right;font-size:12px'}),
+/* the backing track of the card on screen that is playing now (the generator dialog does not count) */
+const btOwn = () => {
+  const c = cur(),
+    k = BT.playing() && BT.key();
+  return (k && c && (c.auds || []).find(x => x.kind == 'bt' && x.id === k)) || null;
+};
+/* it takes the metronome's place */
+BT.sub(() => {
+  if (mt && btOwn()) metStop();
+});
+/* keeps tempo and volume in the card and in the settings; the card does not need to be saved for this */
+function btKeep(c) {
+  const a = btOwn();
+  if (!a) return;
+  const bpm = BT.bpm();
+  a.bpm = bpm;
+  if (V.snap[c.id] !== undefined) {
+    const snap = JSON.parse(V.snap[c.id]),
+      old = (snap[REV.indexOf('auds')] || []).find(x => x.id === a.id);
+    if (old) old.bpm = bpm;
+    V.snap[c.id] = JSON.stringify(snap);
+  }
+  BT.vols().master = BT.master();
+  BT.setMaster(null);
+  save(c.id);
+  BT.poke();
+  toast('Saved');
+}
+/* mini panel of the playing backing track, shown instead of the metronome panel `met` */
+function btBar(c, met) {
+  const setBpm = v => {
+      BT.live({bpm: Math.max(50, Math.min(220, Math.round(v)))});
+      BT.poke();
+    },
+    step = d => setBpm(Math.round(BT.bpm() / 5) * 5 + d),
     r = h('input', {
       type: 'range',
       min: '50',
       max: '220',
       style: 'flex:1;min-width:0',
-      oninput: e => {
-        BT.live({bpm: +e.target.value});
-        val.textContent = e.target.value + ' BPM';
+      title: 'Backing track tempo',
+      oninput: e => setBpm(+e.target.value)
+    }),
+    val = scr(BT.bpm() || 120, {label: 'Backing track tempo, BPM', min: 50, max: 220, on: setBpm}),
+    vol = scr(Math.round(BT.master() * 100), {
+      label: 'Master volume, %',
+      min: 0,
+      max: 100,
+      step: 5,
+      px: 28,
+      wheel: 5,
+      fmt: x => x + '%',
+      on: v => {
+        BT.setMaster(v / 100);
+        BT.poke();
       }
     }),
+    keepB = h('button', {cls: 'ib', title: 'Save: tempo to the card, volume to the settings', onclick: () => btKeep(c)}, ic('save', 20)),
     bar = h(
       'div',
-      {style: 'display:none;gap:8px;align-items:center;margin:6px 0'},
-      h('span', {style: 'display:inline-flex', title: 'Tempo'}, ic('speed', 20)),
-      r,
-      val
+      {cls: 'box', id: 'btp'},
+      h('div', {cls: 'row', style: 'margin:0 0 4px'}, r, val),
+      h(
+        'div',
+        {cls: 'row', style: 'justify-content:space-between;margin:0;flex-wrap:nowrap;gap:0'},
+        h('button', {cls: 'ib', title: 'Tempo −5', onclick: () => step(-5)}, ic('chevron_left', 22)),
+        h('button', {cls: 'ib', title: 'Tempo +5', onclick: () => step(5)}, ic('chevron_right', 22)),
+        h('button', {cls: 'ib g', title: 'Stop the backing track', onclick: () => BT.stop()}, ic('stop', 22)),
+        h('span', {cls: 'vl', title: 'Master volume — drag up/down'}, ic('volume_up', 18), vol),
+        keepB
+      )
     );
   const upd = () => {
-    const on = BT.playing() && BT.key() && BT.key() !== 'dlg';
-    bar.style.display = on ? 'flex' : 'none';
-    if (on) {
-      const b = BT.bpm();
-      r.value = b;
-      val.textContent = b + ' BPM';
-    }
+    const a = btOwn();
+    bar.style.display = a ? '' : 'none';
+    met.style.display = a ? 'none' : '';
+    if (!a) return;
+    r.value = BT.bpm();
+    val.setv(BT.bpm());
+    vol.setv(Math.round(BT.master() * 100));
+    keepB.disabled = BT.bpm() == a.bpm && Math.abs(BT.master() - BT.vols().master) < 0.001;
   };
   const un = BT.sub(() => {
     if (!bar.isConnected) {
@@ -508,11 +562,12 @@ function btDlg(o = {}) {
           min: '0',
           max: '1',
           step: '.01',
-          value: String(vs[k]),
+          value: String(k == 'master' ? BT.master() : vs[k]),
           style: 'width:100%',
           oninput: e => {
             vs[k] = +e.target.value;
-            BT.setMix();
+            if (k == 'master') BT.setMaster(null);
+            else BT.setMix();
           },
           onchange: () => save()
         })

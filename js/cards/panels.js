@@ -457,7 +457,7 @@ function trainPanel(c) {
     ),
     ...auds,
     c.auds.some(x => x.kind != 'bt') && mp.bar,
-    c.auds.some(x => x.kind == 'bt') && btBar(),
+    c.auds.some(x => x.kind == 'bt') && btBar(c, ctl),
     ctl,
     ...(V.mode[c.id] == 'edit' ? [] : [fin2])
   ];
