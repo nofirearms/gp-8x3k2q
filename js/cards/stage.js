@@ -237,8 +237,37 @@ function stage(c) {
   let pin = false,
     pn = 0,
     pd = 0;
+  /* text labels can be dragged with the text tool, or when no tool is selected */
+  const txAt = (e, [x, y, r] = pos(e)) =>
+      [...(im.strokes || [])].reverse().find(s => s.tx != null && txHit(s, x, y, r.width, r.height)),
+    mvStart = (s, e) => ({
+      mv: s,
+      x0: s.x,
+      y0: s.y,
+      cx: e.clientX,
+      cy: e.clientY,
+      slop: e.pointerType == 'mouse' ? 3 : 8,
+      on: false
+    }),
+    mvDrag = e => {
+      const dx = e.clientX - cu.cx,
+        dy = e.clientY - cu.cy;
+      if (!cu.on && Math.hypot(dx, dy) < cu.slop) return;
+      cu.on = true;
+      const r = cv.getBoundingClientRect(),
+        m = txMeasure(cu.mv, r.width),
+        /* stays inside the image; a label that already sticks out is not pulled back */
+        lim = (v, v0, size) => Math.max(Math.min(0, v0), Math.min(v, Math.max(v0, 1 - size)));
+      cu.mv.x = lim(cu.x0 + dx / r.width, cu.x0, m.w / r.width);
+      cu.mv.y = lim(cu.y0 + dy / r.height, cu.y0, m.h / r.height);
+      paint();
+    };
   const abort = () => {
     if (cu) {
+      if (cu.mv) {
+        cu.mv.x = cu.x0;
+        cu.mv.y = cu.y0;
+      }
       if (cu.c) {
         const i = im.strokes.indexOf(cu);
         if (i >= 0) im.strokes.splice(i, 1);
@@ -346,7 +375,9 @@ function stage(c) {
       V.sel = {x0: x / r.width, y0: y / r.height, x1: x / r.width, y1: y / r.height};
       cu = {sel: 1};
     } else if (V.tool == 'text') {
-      cu = {txp: pos(e)};
+      const p = pos(e),
+        lb = txAt(e, p);
+      cu = lb ? {...mvStart(lb, e), txp: p} : {txp: p};
     } else {
       const b = BR[V.tool];
       cu = {c: V.col, w: b.w, a: b.a, p: []};
@@ -356,7 +387,12 @@ function stage(c) {
     paint();
   };
   cv.onpointermove = e => {
+    if (!cu && V.tool == 'text') cv.style.cursor = txAt(e) ? 'move' : 'text';
     if (pin || !cu) return;
+    if (cu.mv) {
+      mvDrag(e);
+      return;
+    }
     if (cu.sel) {
       const [x, y, r] = pos(e);
       V.sel.x1 = Math.max(0, Math.min(1, x / r.width));
@@ -422,6 +458,10 @@ function stage(c) {
     ta.setSelectionRange(ta.value.length, ta.value.length);
   };
   cv.onpointerup = () => {
+    if (cu && cu.mv && cu.on) {
+      cu = null;
+      return;
+    }
     if (cu && cu.txp) {
       const p = cu.txp;
       cu = null;
@@ -436,6 +476,37 @@ function stage(c) {
     }
     cu = null;
   };
+  cv.onpointercancel = () => {
+    abort();
+  };
+  /* with no tool selected the canvas lets pointer events through to the image */
+  img.draggable = false;
+  img.onpointerdown = e => {
+    if (V.tool || pin || e.button) return;
+    const s = txAt(e);
+    if (!s) return;
+    e.preventDefault();
+    img.setPointerCapture(e.pointerId);
+    cu = mvStart(s, e);
+  };
+  img.onpointermove = e => {
+    if (V.tool) return;
+    if (cu && cu.mv) {
+      if (!pin) mvDrag(e);
+    } else img.style.cursor = txAt(e) ? 'move' : '';
+  };
+  img.onpointerup = () => {
+    if (cu && cu.mv) cu = null;
+  };
+  img.onpointercancel = () => abort();
+  img.addEventListener(
+    'touchstart',
+    e => {
+      const t = e.touches[0];
+      if (!V.tool && e.touches.length == 1 && txAt(t)) e.preventDefault();
+    },
+    {passive: false}
+  );
   st.onwheel = e => {
     if (e.ctrlKey) {
       e.preventDefault();

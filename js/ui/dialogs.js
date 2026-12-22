@@ -578,6 +578,7 @@ function folderDlg(f, isNew) {
     fld(
       'Default start step',
       scr(f.startFreq ?? 2, {
+        label: 'Start step (frequency)',
         min: 0,
         max: 999,
         on: v => {

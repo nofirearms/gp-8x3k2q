@@ -993,3 +993,16 @@ button[disabled] {
 #left {
   overflow-anchor: none;
 }
+.ar.sortable {
+  position: relative;
+  padding-left: 22px;
+}
+.ar.sortable > .pgrip {
+  border-radius: 14px 0 0 14px;
+}
+.pinm {
+  margin: 0 0 6px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

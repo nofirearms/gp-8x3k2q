@@ -66,6 +66,7 @@ function libView(r) {
     title = h('h2', {cls: 'lt'}),
     cnt = h('span', {cls: 'mut'}),
     ftg = h('div', {cls: 'tags', style: 'margin:0 0 6px'}),
+    pinm = h('div', {cls: 'mut pinm'}),
     rp = h('div', {id: 'rp'}),
     rsc = h('div', {id: 'rsc', onclick: () => closeRp()}),
     bulk = h('div', {cls: 'row bulk', style: 'display:none'});
@@ -375,6 +376,12 @@ function libView(r) {
       st = stat(ids),
       qq = qc.toLowerCase();
     title.textContent = fo ? fo.name : 'All';
+    if (fo && fo.pin)
+      title.prepend(
+        h('span', {style: 'display:inline-flex;vertical-align:-3px;margin-right:4px;color:#ff4d4d'}, ic('push_pin', 20))
+      );
+    pinm.textContent = (fo && fo.pin && fo.pinMsg) || '';
+    pinm.style.display = pinm.textContent ? '' : 'none';
     title.style.color = fo
       ? fo.state == 'Info'
         ? 'var(--info)'
@@ -711,6 +718,7 @@ function libView(r) {
       title,
       cnt
     ),
+    pinm,
     ftg,
     cl,
     bulk

@@ -131,7 +131,36 @@ function pzUpd() {
   pz.classList.toggle('g', !!V.paused);
   pz.title = V.paused ? 'Resume all timers' : 'Pause all timers';
 }
+/* keep the phone screen on while a training is active: a part is running or a training card is on screen */
+let WL = null,
+  wlBusy = false;
+async function wakeUpd() {
+  if (!navigator.wakeLock || wlBusy) return;
+  const want =
+    !document.hidden &&
+    matchMedia('(pointer: coarse)').matches &&
+    !V.paused &&
+    (V.tabs.some(id => RS[id] && RS[id].run) || !!(V.cur && V.mode[V.cur] != 'edit'));
+  if (want == !!WL) return;
+  wlBusy = true;
+  try {
+    if (want) {
+      const l = await navigator.wakeLock.request('screen');
+      WL = l;
+      l.addEventListener('release', () => {
+        if (WL === l) WL = null;
+      });
+    } else {
+      const l = WL;
+      WL = null;
+      await l.release();
+    }
+  } catch (e) {} /* refused, e.g. in battery saver mode: tried again on the next tick */
+  wlBusy = false;
+}
+document.addEventListener('visibilitychange', wakeUpd);
 function upd() {
+  wakeUpd();
   const c = cur();
   pzUpd();
   if (!c) return;

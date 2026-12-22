@@ -343,6 +343,7 @@ function settings() {
       fld(
         'Part change volume',
         scr(Math.round((st.chimeVol ?? 0.6) * 100), {
+          label: 'Signal volume, %',
           min: 0,
           max: 100,
           step: 5,

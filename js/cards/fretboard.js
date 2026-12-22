@@ -1071,6 +1071,7 @@ function fbDlg(c, im, init) {
         {cls: 'ck2'},
         'Frets ',
         scr(m.nf, {
+          label: 'Number of frets',
           min: 5,
           max: 24,
           on: v => {

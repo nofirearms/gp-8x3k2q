@@ -36,11 +36,21 @@ function trainPanel(c) {
       [
         fld(
           'Tempo',
-          scr(p.bpm, {min: 30, max: 300, step: 5, snap: true, px: 28, on: v => setBpm(c, p, v), done: save})
+          scr(p.bpm, {
+            label: 'Tempo, BPM',
+            min: 30,
+            max: 300,
+            step: 5,
+            snap: true,
+            px: 28,
+            on: v => setBpm(c, p, v),
+            done: save
+          })
         ),
         fld(
           'Duration',
           scr(dur(p), {
+            label: 'Duration, seconds',
             min: 5,
             max: 3600,
             step: 5,
@@ -134,6 +144,7 @@ function trainPanel(c) {
           ),
           Object.assign(
             scr(p.bpm, {
+              label: 'Tempo, BPM',
               min: 30,
               max: 300,
               step: 5,
@@ -147,6 +158,7 @@ function trainPanel(c) {
           h('span', {id: 'pe' + i, cls: 'rem'}, mmss(Math.max(0, dur(p) - p.el)) + ' · '),
           Object.assign(
             scr(dur(p), {
+              label: 'Duration, seconds',
               min: 5,
               max: 3600,
               step: 5,
@@ -183,8 +195,8 @@ function trainPanel(c) {
   MINI && MINI.mp && MINI.mp.stop();
   const mp = miniPlayer(),
     selA = (V.audSel || (V.audSel = {}))[c.id],
-    auds = c.auds.map((a, i) =>
-      a.kind == 'bt'
+    auds = (sortAuds(c), c.auds).map((a, i) =>
+      agrip(c, a, a.kind == 'bt'
         ? btRow(c, a, i, mp)
         : h(
             'div',
@@ -244,6 +256,7 @@ function trainPanel(c) {
               ic('more_vert', 18)
             )
           )
+      )
     );
   MINI = {
     c: c.id,
@@ -299,7 +312,7 @@ function trainPanel(c) {
         style: 'flex:1',
         oninput: e => setM(+e.target.value)
       }),
-      Object.assign(scr(M.bpm, {min: 30, max: 300, on: v => setM(v)}), {id: 'tv'})
+      Object.assign(scr(M.bpm, {label: 'Metronome tempo, BPM', min: 30, max: 300, on: v => setM(v)}), {id: 'tv'})
     ),
     h(
       'div',
@@ -325,6 +338,7 @@ function trainPanel(c) {
         ic('volume_up', 18),
         Object.assign(
           scr(Math.round(M.vol * 100), {
+            label: 'Metronome volume, %',
             min: 0,
             max: 100,
             step: 5,
@@ -483,6 +497,7 @@ function editPanel(c) {
     fld(
       l,
       scr(c[k], {
+        label: l,
         min: mn,
         max: mx,
         on: v => {

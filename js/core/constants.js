@@ -1,7 +1,7 @@
 /* core/constants.js — Version, state/algorithm/music-theory constants */
 
-const VERSION = '1.36.0',
-  BUILD = '2026-12-20';
+const VERSION = '1.37.0',
+  BUILD = '2026-12-22';
 const FIB = [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144],
   ST = ['Active', 'Info', 'Archived'],
   STF = ['Active', 'Info', 'Archived'];

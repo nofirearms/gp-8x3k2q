@@ -587,6 +587,7 @@ function btDlg(o = {}) {
     return out.map((x, i) => x + (i == n - 1 ? '' : i % 4 == 3 ? '\n' : ' | ')).join('');
   };
   const genN = scr(S.set.btGenN || 4, {
+    label: 'Number of bars',
     min: 1,
     max: 32,
     step: 1,

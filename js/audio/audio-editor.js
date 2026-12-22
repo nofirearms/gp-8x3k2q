@@ -485,6 +485,7 @@ async function openAudioEditor(o = {}) {
     }
   };
   const sp = scr(100, {
+    label: 'Playback speed, %',
     min: 25,
     max: 200,
     step: 5,
@@ -765,6 +766,31 @@ async function openAudioEditor(o = {}) {
     }
     await saveFile(nm + '.' + ext, blob, m => (st.textContent = m));
   };
+  /* backing track on/off: the card's selected track, or its first one */
+  const bc = cur(),
+    bts = ((bc && bc.auds) || []).filter(x => x.kind == 'bt'),
+    btk = bts.find(x => x.id == ((V.audSel || {})[bc.id])) || bts[0];
+  let btB = null,
+    btOff = null;
+  if (btk || BT.playing()) {
+    btB = h('button', {
+      cls: 'tb',
+      style: 'margin-left:10px',
+      onclick: () => {
+        if (BT.playing()) BT.stop();
+        else if (btk) BT.start({...btCfg(bc, btk)}, btk.id);
+      }
+    });
+    const btUpd = () => {
+      const on = BT.playing();
+      btB.classList.toggle('g', on);
+      btB.title = on ? 'Backing track off' : 'Backing track on' + (btk && btk.name ? ': ' + btk.name : '');
+      btB.replaceChildren(ic('piano_keys', 22));
+      btB.style.display = on || btk ? '' : 'none';
+    };
+    btOff = BT.sub(btUpd);
+    btUpd();
+  }
   d.append(
     h('h3', {}, 'Audio editor'),
     h('div', {style: 'display:flex;gap:8px;align-items:stretch;margin-bottom:8px'}, nameIn, engBtn),
@@ -789,6 +815,7 @@ async function openAudioEditor(o = {}) {
       backB,
       fwdB,
       loopBtn,
+      btB,
       h('span', {cls: 'vl', style: 'margin-left:10px'}, ic('volume_up', 20), volR)
     ),
     h(
@@ -879,6 +906,7 @@ async function openAudioEditor(o = {}) {
   document.addEventListener('keydown', kd, true);
   document.addEventListener('keyup', kdU, true);
   d.onclose = () => {
+    btOff && btOff();
     document.removeEventListener('keydown', kd, true);
     document.removeEventListener('keyup', kdU, true);
     d.classList.remove('wide');

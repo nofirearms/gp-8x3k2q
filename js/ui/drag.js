@@ -235,6 +235,84 @@ const pgrip = (c, i, row) => {
   });
   return row;
 };
+/* audio list of a card: backing tracks always come first, the order inside each group is set by the user */
+const isBt = a => a.kind == 'bt';
+function sortAuds(c) {
+  const l = c.auds || [];
+  if (l.some((a, i) => i && isBt(a) && !isBt(l[i - 1])))
+    bulkSet([c.id], x => (x.auds = [...x.auds].sort((a, b) => isBt(b) - isBt(a))));
+}
+function moveAud(c, from, to, after) {
+  bulkSet([c.id], x => {
+    const l = [...x.auds];
+    l.splice(l.indexOf(from), 1);
+    l.splice(l.indexOf(to) + (after ? 1 : 0), 0, from);
+    x.auds = l;
+  });
+  save(c.id);
+  draw();
+}
+const agrip = (c, a, row) => {
+  row._au = a;
+  if (c.auds.filter(x => isBt(x) == isBt(a)).length < 2) return row;
+  const g = h(
+    'div',
+    {cls: 'pgrip', title: 'Drag to reorder', onclick: e => e.stopPropagation()},
+    ic('drag_indicator', 16)
+  );
+  row.classList.add('sortable');
+  row.prepend(g);
+  dragSort(g, row, {
+    key: a,
+    hold: 0,
+    items: () =>
+      [...row.parentNode.children]
+        .filter(el => el._au && isBt(el._au) == isBt(a))
+        .map(el => ({el, key: el._au})),
+    drop: (from, to, after) => moveAud(c, from, to, after)
+  });
+  return row;
+};
+/* modal number entry for drag-numbers: Enter saves and closes, Esc cancels */
+function numDlg({title, value, min, max, ok}) {
+  if (document.querySelector('dialog.numdlg')) return;
+  const i = h('input', {
+      type: 'number',
+      inputmode: 'numeric',
+      value,
+      style: 'width:100%;font-size:22px;text-align:center'
+    }),
+    done = () => {
+      const v = i.value.trim();
+      d.close();
+      if (v !== '' && isFinite(+v)) ok(Math.max(min, Math.min(max, Math.round(+v))));
+    },
+    d = h(
+      'dialog',
+      {cls: 'numdlg', style: 'width:min(300px,90vw)'},
+      h('h3', {}, title),
+      i,
+      h('div', {cls: 'mut', style: 'font-size:12px;margin:6px 4px 0'}, min + ' – ' + max),
+      h(
+        'div',
+        {cls: 'row', style: 'justify-content:flex-end;margin-bottom:0'},
+        h('button', {onclick: () => d.close()}, 'Cancel'),
+        h('button', {cls: 'g', onclick: done}, 'OK')
+      )
+    );
+  i.onkeydown = k => {
+    if (k.key == 'Enter') {
+      k.preventDefault();
+      k.stopPropagation();
+      done();
+    }
+  };
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+  i.focus();
+  i.select();
+}
 /* drag-number */
 function scr(v, o = {}) {
   const mn = o.min ?? 0,
@@ -245,13 +323,31 @@ function scr(v, o = {}) {
     y0 = null,
     v0 = 0,
     mv = false;
-  const e = h('span', {cls: 'num', title: 'Drag up/down, scroll the wheel, or click to type'}, fm(val));
+  const e = h('span', {cls: 'num', title: 'Drag up/down, scroll the wheel, or click to type a number'}, fm(val));
   e.setv = x => {
     val = x;
-    if (!e.querySelector('input')) e.textContent = fm(x);
+    e.textContent = fm(x);
+  };
+  const set = n => {
+      val = n;
+      e.textContent = fm(n);
+      o.on && o.on(n);
+      o.done && o.done();
+    },
+    /* click without dragging, right click or long press */
+    edit = () => {
+      if (o.cyc) set((val + 1) % o.cyc);
+      else numDlg({title: o.label || 'Value', value: val, min: mn, max: mx, ok: set});
+    };
+  e.oncontextmenu = ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (mv && y0 != null) return;
+    y0 = null;
+    edit();
   };
   e.onpointerdown = ev => {
-    if (ev.target.tagName == 'INPUT') return;
+    if (ev.button > 0) return;
     ev.preventDefault();
     e.setPointerCapture(ev.pointerId);
     y0 = ev.clientY;
@@ -283,32 +379,7 @@ function scr(v, o = {}) {
       o.done && o.done();
       return;
     }
-    if (o.cyc) {
-      val = (val + 1) % o.cyc;
-      e.textContent = fm(val);
-      o.on && o.on(val);
-      o.done && o.done();
-      return;
-    }
-    const i = h('input', {type: 'number', value: val, style: 'width:70px;padding:2px 6px'});
-    let fin = false;
-    e.textContent = '';
-    e.append(i);
-    i.focus();
-    i.select();
-    const ok = () => {
-      if (fin) return;
-      fin = true;
-      const n = Math.max(mn, Math.min(mx, +i.value || val));
-      val = n;
-      e.textContent = fm(n);
-      o.on && o.on(n);
-      o.done && o.done();
-    };
-    i.onblur = ok;
-    i.onkeydown = k => {
-      if (k.key == 'Enter') ok();
-    };
+    edit();
   };
   e.addEventListener(
     'wheel',
