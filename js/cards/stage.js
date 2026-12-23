@@ -1141,20 +1141,26 @@ function toolbar(c) {
   return h(
     'div',
     {id: 'tbar'},
-    b(ic('menu'), 'Training panel', () => setLeft(!V.lp), 'lpb'),
-    b(
-      ic('menu'),
-      'Hide / show the training panel',
-      e => {
-        const hid = !S.set.lpHide;
-        S.set.lpHide = hid;
-        $('#root').classList.toggle('nolp', hid);
-        e.currentTarget.classList.toggle('g', hid);
-        save();
-      },
-      'lpw' + (S.set.lpHide ? ' g' : '')
+    /* click: show / hide the info panel (a drawer on a phone); hold: card editing panel */
+    holdBtn(
+      h(
+        'button',
+        {
+          cls: 'tb' + (S.set.lpHide && !matchMedia('(max-width: 800px)').matches ? ' g' : ''),
+          title: 'Info panel — click: show / hide · right click / long press: edit the card',
+          onclick: e => {
+            if (matchMedia('(max-width: 800px)').matches) return setLeft(!V.lp);
+            const hid = !S.set.lpHide;
+            S.set.lpHide = hid;
+            $('#root').classList.toggle('nolp', hid);
+            e.currentTarget.classList.toggle('g', hid);
+            save();
+          }
+        },
+        ic('menu')
+      ),
+      () => setDrawer(true)
     ),
-    b(ic('tune'), 'Card settings', () => setDrawer(true), 'lpb'),
     b(ic('image'), 'Images — view, add, replace, copy, delete', () => imageDlg(c)),
     /* click: create a diagram, or edit the open one; hold: always a new diagram */
     holdBtn(

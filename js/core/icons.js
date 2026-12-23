@@ -140,6 +140,11 @@ const ic = (n, s = 20) => {
   return e;
 };
 
+/* diagram marker toggles */
+IC.no_number =
+  'M20 10V8h-4V4h-2v4h-4V4H8v4H4v2h4v4H4v2h4v4h2v-4h4v4h2v-4h4v-2h-4v-4h4zm-6 4h-4v-4h4v4zM3.3 2L22 20.7 20.7 22 2 3.3z';
+IC.new_number = 'M10 7H8v4H4v2h4v4h2v-4h4v-2h-4V7zm10 11h-2V7.38L15 8.4V6.7l4.7-1.7H20v13z';
+
 /* image view modes */
 IC.view_one = 'M3 5h18v14H3V5zm2 2v10h14V7H5z';
 IC.view_pages = 'M5 2h14v9H5V2zm2 2v5h10V4H7zm-2 9h14v9H5v-9zm2 2v5h10v-5H7z';

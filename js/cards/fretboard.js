@@ -834,19 +834,27 @@ function fbDlg(c, im, init) {
   });
 
   /* marker controls */
+  /* shape: click picks an outline mark, right click / long press a filled one */
+  const pickShape = (s, fill) => {
+    FBK.shape = s;
+    FBK.fill = fill;
+    paintMk();
+  };
   const shapeBtns = FB_SH.map(s =>
-    h(
-      'button',
-      {
-        type: 'button',
-        cls: 'tb' + (FBK.shape == s ? ' g' : ''),
-        title: s === 'next' ? 'Points to the next note (square: it repeats)' : s,
-        onclick: () => {
-          FBK.shape = s;
-          paintMk();
-        }
-      },
-      fbIcon(s)
+    holdBtn(
+      h(
+        'button',
+        {
+          type: 'button',
+          cls: 'tb',
+          title:
+            (s === 'next' ? 'Points to the next note (square: it repeats)' : s) +
+            ' — click: outline · right click / long press: filled',
+          onclick: () => pickShape(s, false)
+        },
+        fbIcon(s)
+      ),
+      () => pickShape(s, true)
     )
   );
   const swBtns = FB_COLS.map(x =>
@@ -889,32 +897,42 @@ function fbDlg(c, im, init) {
     b.classList.toggle('on', get());
     return b;
   };
-  const fillBtn = tg(
-    'Filled',
-    'On: filled marks, off: outline only',
-    () => FBK.fill,
-    v => (FBK.fill = v)
-  );
-  const infoBtn = tg(
-    'No number',
-    'Info mark: no number, and it does not take a place in the numbering',
+  const icoTg = (icon, title, get, set) => {
+    const b = tg(ic(icon), title, get, set);
+    b.className = 'tb';
+    b.removeAttribute('style');
+    const paint = () => b.classList.toggle('g', !!get());
+    b.onclick = () => {
+      set(!get());
+      paint();
+    };
+    paint();
+    return b;
+  };
+  const infoBtn = icoTg(
+    'no_number',
+    'No number (info mark): it does not take a place in the numbering',
     () => FBK.info,
     v => (FBK.info = v)
   );
-  const incBtn = tg(
-    'New number',
-    'On: every mark gets the next number. Off: the next marks share the previous number (a chord): one column in the tab and notes',
+  const incBtn = icoTg(
+    'new_number',
+    'New number — on: every mark gets the next number; off: marks share the previous number (a chord)',
     () => FBK.inc,
     v => (FBK.inc = v)
   );
-  const eraseBtn = tg(
-    'Erase',
+  const eraseBtn = icoTg(
+    'eraser',
     'Erase mode: a click removes a mark',
     () => erase,
     v => (erase = v)
   );
   const paintMk = () => {
-    shapeBtns.forEach((b, i) => b.classList.toggle('g', FB_SH[i] == FBK.shape));
+    shapeBtns.forEach((b, i) => {
+      const on = FB_SH[i] == FBK.shape;
+      b.classList.toggle('g', on);
+      b.firstChild.setAttribute('fill', on && FBK.fill ? 'currentColor' : 'none');
+    });
     swBtns.forEach((b, i) => b.classList.toggle('on', FB_COLS[i].toLowerCase() == FBK.color.toLowerCase()));
     custom.value = FBK.color;
     shapeBtns.forEach(b => (b.style.color = FBK.color));
@@ -982,7 +1000,6 @@ function fbDlg(c, im, init) {
     ...swBtns,
     custom,
     h('span', {cls: 'sep'}),
-    fillBtn,
     infoBtn,
     incBtn,
     eraseBtn,
@@ -1183,8 +1200,7 @@ function fbDlg(c, im, init) {
               FBK.color = p.color;
               FBK.fill = !!p.fill;
               FBK.info = !!p.info;
-              fillBtn.classList.toggle('on', FBK.fill);
-              infoBtn.classList.toggle('on', FBK.info);
+              infoBtn.classList.toggle('g', FBK.info);
               paintMk();
             }
           },

@@ -261,8 +261,3 @@ dialog.imw {
     display: none;
   }
 }
-@media (max-width: 800px) {
-  .lpw {
-    display: none;
-  }
-}
