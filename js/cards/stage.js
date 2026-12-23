@@ -54,7 +54,7 @@ async function copyImg(c) {
 }
 function carousel(c) {
   const n = c.imgs.length;
-  if (n < 2) return h('div', {id: 'car', style: 'display:none'});
+  if (n < 2 || c.view == 'pages') return h('div', {id: 'car', style: 'display:none'});
   V.ci = Math.min(V.ci, n - 1);
   const go = i => {
     V.ci = (i + n) % n;
@@ -137,7 +137,8 @@ function zoomBy(f, abs, quiet) {
     c0.zoom = V.zoom;
     if (!quiet) save();
   }
-  const img = $('#stage img');
+  if ($('#stage.pages')) document.querySelectorAll('#stage .pg img').forEach(pgZoom);
+  const img = !$('#stage.pages') && $('#stage img');
   if (img) {
     img.style.maxWidth = img.style.maxHeight = V.zoom == 1 ? '' : 'none';
     img.style.width = V.zoom == 1 ? '' : Math.round((V.fitW || img.clientWidth) * V.zoom) + 'px';
@@ -145,8 +146,73 @@ function zoomBy(f, abs, quiet) {
   const l = $('#zl');
   if (l) l.textContent = Math.round(V.zoom * 100) + '%';
 }
+function pgZoom(img) {
+  img.style.width = img.style.maxWidth = '';
+  if (V.zoom != 1) {
+    const w = img.clientWidth;
+    img.style.maxWidth = 'none';
+    img.style.width = Math.round(w * V.zoom) + 'px';
+  }
+}
+/* all images one under another, like pages; the checked one is edited */
+function stagePages(c, st) {
+  const same = st.dataset.card == c.id,
+    top = same ? st.scrollTop : 0,
+    hs = same ? [...st.querySelectorAll('.pg')].map(p => p.offsetHeight) : [],
+    show = !same || st.dataset.n != c.imgs.length || st.dataset.ci != V.ci;
+  V.ci = Math.max(0, Math.min(V.ci, c.imgs.length - 1));
+  Object.assign(st.dataset, {card: c.id, n: c.imgs.length, ci: V.ci});
+  st.classList.add('pages');
+  st.innerHTML = '';
+  c.imgs.forEach((im, i) => {
+    const on = i == V.ci,
+      pg = h(
+        'div',
+        {cls: 'pg' + (on ? ' on' : '') + (im.vid ? ' v' : '')},
+        h('input', {
+          type: 'checkbox',
+          cls: 'pgc',
+          title: 'Edit this one',
+          checked: on,
+          onchange: () => {
+            V.ci = st.dataset.ci = i;
+            stage(c);
+          }
+        })
+      );
+    if (hs[i]) pg.style.minHeight = hs[i] + 'px';
+    st.append(pg);
+    if (on) stageOne(c, im, st, pg);
+    else if (im.vid) pg.append(h('div', {cls: 'iw vw'}, vframe(im.vid)));
+    else {
+      const img = h('img'),
+        cv = h('canvas');
+      pg.append(h('div', {cls: 'iw'}, img, cv));
+      const paint = () => {
+        cv.width = img.clientWidth;
+        cv.height = img.clientHeight;
+        drawStrokes(cv.getContext('2d'), im.strokes, cv.width, cv.height);
+      };
+      img.onload = () => {
+        pgZoom(img);
+        paint();
+      };
+      new ResizeObserver(paint).observe(img);
+      imUrl(im).then(u => u && (img.src = u));
+    }
+    const img = pg.querySelector('img');
+    img?.addEventListener('load', () => {
+      pg.style.minHeight = '';
+      if (on && show) pg.scrollIntoView({block: 'nearest'});
+    });
+  });
+  st.scrollTop = top;
+}
 function stage(c) {
   const st = $('#stage');
+  if (c.view == 'pages' && c.imgs.length) return stagePages(c, st);
+  st.classList.remove('pages');
+  delete st.dataset.card;
   st.innerHTML = '';
   const im = c.imgs[V.ci];
   if (!im) {
@@ -155,9 +221,13 @@ function stage(c) {
     );
     return;
   }
+  stageOne(c, im, st, st);
+}
+/* the editable view of one image: `st` scrolls and takes gestures, `host` gets the content */
+function stageOne(c, im, st, host) {
   if (im.vid) {
     st.onwheel = null;
-    st.append(
+    host.append(
       h(
         'div',
         {style: 'margin:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px'},
@@ -513,7 +583,7 @@ function stage(c) {
       zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15);
     }
   };
-  st.append(iw);
+  host.append(iw);
   curUpd();
 }
 async function selToCard() {
@@ -568,7 +638,7 @@ const PEN =
   ) +
   '") 3 21, crosshair';
 const curUpd = () => {
-  const cv = $('#stage canvas');
+  const cv = $('#stage.pages .pg.on canvas') || $('#stage:not(.pages) canvas');
   if (cv) {
     cv.classList.toggle('on', !!V.tool);
     cv.style.cursor =
@@ -1081,6 +1151,33 @@ function toolbar(c) {
       ),
       () => fbDlg(c)
     ),
+    /* image view: click switches, hold opens the list */
+    (() => {
+      const setView = v => {
+          if (v) c.view = v;
+          else delete c.view;
+          save(c.id);
+          stage(c);
+          $('#car')?.replaceWith(carousel(c));
+          vb.replaceChildren(ic(v ? 'view_pages' : 'view_one'));
+        },
+        vb = h(
+          'button',
+          {cls: 'tb', title: 'Image view — click: switch · hold: choose', onclick: () => setView(c.view ? '' : 'pages')},
+          ic(c.view ? 'view_pages' : 'view_one')
+        );
+      return holdBtn(vb, () =>
+        popMenu(
+          vb,
+          'Image view',
+          [['', 'view_one', 'One at a time'], ['pages', 'view_pages', 'Pages']].map(([v, i, l]) => ({
+            label: [ic(i, 20), l],
+            on: (c.view || '') == v,
+            pick: () => setView(v)
+          }))
+        )
+      );
+    })(),
     b(ic('mic'), 'Audio recorder / editor', () => openAudioEditor({})),
     /* zoom (wide screens): drag left / right, mouse wheel, right click resets */
     (() => {

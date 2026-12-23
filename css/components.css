@@ -1082,3 +1082,32 @@ button[disabled] {
   padding: 6px 12px;
   text-align: left;
 }
+
+/* images as pages */
+#stage.pages {
+  display: block;
+}
+.pg {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 12px;
+}
+.pg.v {
+  width: 100%;
+}
+#stage.pages .iw {
+  display: block;
+}
+#stage.pages .iw img {
+  max-height: none;
+}
+.pgc {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--pri);
+}

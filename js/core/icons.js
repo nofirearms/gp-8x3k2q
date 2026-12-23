@@ -139,3 +139,7 @@ const ic = (n, s = 20) => {
   e.append(p);
   return e;
 };
+
+/* image view modes */
+IC.view_one = 'M3 5h18v14H3V5zm2 2v10h14V7H5z';
+IC.view_pages = 'M5 2h14v9H5V2zm2 2v5h10V4H7zm-2 9h14v9H5v-9zm2 2v5h10v-5H7z';

@@ -8,7 +8,7 @@
    Everything is plain JSON, so a diagram stays fully editable (and syncs / exports with the card).
    s = string index (0 = top / highest string), f = fret (0 = open string), info = mark without a number. */
 
-const FB_SH = ['circle', 'square', 'triangle', 'tridown', 'diamond', 'star'],
+const FB_SH = ['circle', 'square', 'triangle', 'tridown', 'diamond', 'star', 'next'],
   FB_COLS = ['#ffffff', '#ff5a5a', '#ffb020', '#ffe14d', '#5ee07a', '#4db8ff', '#c77dff'],
   FB_PATH = {
     circle: '<circle cx="12" cy="12" r="8"/>',
@@ -43,6 +43,7 @@ const FB_SH = ['circle', 'square', 'triangle', 'tridown', 'diamond', 'star'],
 let FBK = null;
 
 function fbIcon(s, size = 20) {
+  const next = '<path d="M21 12L5 20V4z"/>';
   const e = document.createElementNS(NS, 'svg');
   e.setAttribute('viewBox', '0 0 24 24');
   e.setAttribute('width', size);
@@ -50,7 +51,7 @@ function fbIcon(s, size = 20) {
   e.setAttribute('fill', 'none');
   e.setAttribute('stroke', 'currentColor');
   e.setAttribute('stroke-width', '2');
-  e.innerHTML = FB_PATH[s] || FB_PATH.circle;
+  e.innerHTML = s === 'next' ? next : FB_PATH[s] || FB_PATH.circle;
   return e;
 }
 
@@ -174,9 +175,30 @@ const fbLum = hx => {
   const n = parseInt(hx.slice(1), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
 };
-function fbShape(c, s, x, y, r) {
+/* 'next' mark: an arrowhead aimed at the next note; a square if that note repeats this one; a circle for the last one.
+   Returns the angle, 'same' or null. `at` gives the point of a dot on the current picture. */
+function fbAim(m, d, at) {
+  if (d.shape !== 'next' || d.info) return null;
+  const cols = fbCols(m),
+    nx = cols[cols.findIndex(col => col.includes(d)) + 1];
+  if (!nx) return null;
+  if (nx.some(n => n.s === d.s && n.f === d.f)) return 'same';
+  const a = at(d),
+    b = at(nx[0]);
+  return Math.atan2(b.y - a.y, b.x - a.x);
+}
+function fbShape(c, s, x, y, r, aim = 0) {
   c.beginPath();
-  if (s === 'circle') c.arc(x, y, r, 0, 7);
+  if (s === 'next' && aim === 'same') s = 'square';
+  if (s === 'next') {
+    if (aim === null) c.arc(x, y, r, 0, 7);
+    else {
+      [[1.7, 0], [-0.9, 1.15], [-0.9, -1.15]].forEach(([u, v]) =>
+        c.lineTo(x + r * (u * Math.cos(aim) - v * Math.sin(aim)), y + r * (u * Math.sin(aim) + v * Math.cos(aim)))
+      );
+      c.closePath();
+    }
+  } else if (s === 'circle') c.arc(x, y, r, 0, 7);
   else if (s === 'square') c.rect(x - r, y - r, 2 * r, 2 * r);
   else if (s === 'triangle') {
     const hh = r * 1.25;
@@ -271,7 +293,7 @@ function fbDraw(c, sc, m) {
     .forEach(i => {
       const d = m.dots[i],
         p = pos[i];
-      fbShape(c, d.shape, p.x, p.y, g.R);
+      fbShape(c, d.shape, p.x, p.y, g.R, fbAim(m, d, n => pos[m.dots.indexOf(n)]));
       if (d.fill === 'f') {
         c.fillStyle = d.color;
         c.fill();
@@ -449,7 +471,7 @@ function fbTab(m, sc, minW) {
       const x = FB_X0 + (i + 0.5) * FB_SP,
         y = PAD + d.s * LS,
         t = String(d.f);
-      fbShape(c, d.shape, x, y, R);
+      fbShape(c, d.shape, x, y, R, fbAim(m, d, n => ({x: FB_X0 + (cols.findIndex(q => q.includes(n)) + 0.5) * FB_SP, y: PAD + n.s * LS})));
       if (d.fill === 'f') {
         c.fillStyle = d.color;
         c.fill();
@@ -818,7 +840,7 @@ function fbDlg(c, im, init) {
       {
         type: 'button',
         cls: 'tb' + (FBK.shape == s ? ' g' : ''),
-        title: s,
+        title: s === 'next' ? 'Points to the next note (square: it repeats)' : s,
         onclick: () => {
           FBK.shape = s;
           paintMk();

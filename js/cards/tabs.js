@@ -109,33 +109,24 @@ function tabs() {
       ic('library_music', 20)
     ),
     btTopBtn(),
-    h(
-      'button',
-      {
-        cls: 'ib',
-        title: 'History — cards practiced today',
-        onclick: () => {
-          hDay = 0;
-          historyModal();
-        }
-      },
-      ic('history', 20)
+    holdBtn(
+      h('button', {cls: 'ib', title: 'History — cards practiced today · hold: all decks', onclick: () => ((hDay = 0), (hAll = false), historyModal())}, ic('history', 20)),
+      () => ((hDay = 0), (hAll = true), historyModal())
     ),
-    h('button', {cls: 'ib', title: 'Statistics', onclick: statsDeck}, ic('bar_chart', 20)),
+    holdBtn(h('button', {cls: 'ib', title: 'Statistics · hold: all decks', onclick: statsDeck}, ic('bar_chart', 20)), statsAll),
+    holdBtn(
     h(
       'button',
       {
         cls: 'ib',
         id: 'sy',
-        title: 'OneDrive sync (right-click: sync log)',
+        title: 'OneDrive sync (hold: sync log)',
         style: 'display:none',
-        onclick: syClick,
-        oncontextmenu: e => {
-          e.preventDefault();
-          syLogDlg();
-        }
+        onclick: syClick
       },
       ic('cloud', 20)
+    ),
+      syLogDlg
     ),
     h('button', {cls: 'ib', title: 'Settings', onclick: settings}, ic('settings', 20))
   );

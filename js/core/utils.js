@@ -87,6 +87,7 @@ function popMenu(btn, title, items) {
   m.style.left = Math.max(6, Math.min(r.left, innerWidth - 150)) + 'px';
   m.style.top = r.bottom + 4 + 'px';
   document.body.append(m);
+  if (r.bottom + 4 + m.offsetHeight > innerHeight) m.style.top = Math.max(6, r.top - 4 - m.offsetHeight) + 'px';
   const off = e => {
     if (m.contains(e.target)) return;
     m.remove();
