@@ -137,7 +137,7 @@ function zoomBy(f, abs, quiet) {
     c0.zoom = V.zoom;
     if (!quiet) save();
   }
-  if ($('#stage.pages')) document.querySelectorAll('#stage .pg img').forEach(pgZoom);
+  if ($('#stage.pages')) document.querySelectorAll('#stage .imgpg img').forEach(pgZoom);
   const img = !$('#stage.pages') && $('#stage img');
   if (img) {
     img.style.maxWidth = img.style.maxHeight = V.zoom == 1 ? '' : 'none';
@@ -158,7 +158,7 @@ function pgZoom(img) {
 function stagePages(c, st) {
   const same = st.dataset.card == c.id,
     top = same ? st.scrollTop : 0,
-    hs = same ? [...st.querySelectorAll('.pg')].map(p => p.offsetHeight) : [],
+    hs = same ? [...st.querySelectorAll('.imgpg')].map(p => p.offsetHeight) : [],
     show = !same || st.dataset.n != c.imgs.length || st.dataset.ci != V.ci;
   V.ci = Math.max(0, Math.min(V.ci, c.imgs.length - 1));
   Object.assign(st.dataset, {card: c.id, n: c.imgs.length, ci: V.ci});
@@ -168,7 +168,7 @@ function stagePages(c, st) {
     const on = i == V.ci,
       pg = h(
         'div',
-        {cls: 'pg' + (on ? ' on' : '') + (im.vid ? ' v' : '')},
+        {cls: 'imgpg' + (on ? ' on' : '') + (im.vid ? ' v' : '')},
         h('input', {
           type: 'checkbox',
           cls: 'pgc',
@@ -638,7 +638,7 @@ const PEN =
   ) +
   '") 3 21, crosshair';
 const curUpd = () => {
-  const cv = $('#stage.pages .pg.on canvas') || $('#stage:not(.pages) canvas');
+  const cv = $('#stage.pages .imgpg.on canvas') || $('#stage:not(.pages) canvas');
   if (cv) {
     cv.classList.toggle('on', !!V.tool);
     cv.style.cursor =
@@ -701,7 +701,7 @@ function dpanel() {
   const im = () => c.imgs[V.ci];
   /* text tool: the size is written under the icon */
   const txBtn = () => {
-    const b = t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line). Hold: font size');
+    const b = t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line). right click / long press: font size');
     b.style.flexDirection = 'column';
     b.style.gap = '0';
     b.append(h('small', {style: 'font-size:9px;line-height:1;margin-top:-1px;opacity:.8'}, V.tsz || 24));
@@ -710,7 +710,7 @@ function dpanel() {
   const brushBtn = () => {
     if (BRUSHES.some(x => x[0] == V.tool)) V.brush = V.tool;
     const [k, icon, name] = BRUSHES.find(x => x[0] == V.brush) || BRUSHES[0];
-    return holdBtn(t(icon, k, name + ' — hold: choose the brush'), b =>
+    return holdBtn(t(icon, k, name + ' — right click / long press: choose the brush'), b =>
       popMenu(
         b,
         'Brush',
@@ -1141,7 +1141,7 @@ function toolbar(c) {
         'button',
         {
           cls: 'tb',
-          title: 'Fretboard diagram — click: create, or edit the open one · hold: add a new one',
+          title: 'Fretboard diagram — click: create, or edit the open one · right click / long press: add a new one',
           onclick: () => {
             const im = c.imgs[V.ci];
             im && im.fb ? fbDlg(c, im) : fbDlg(c);
@@ -1163,7 +1163,7 @@ function toolbar(c) {
         },
         vb = h(
           'button',
-          {cls: 'tb', title: 'Image view — click: switch · hold: choose', onclick: () => setView(c.view ? '' : 'pages')},
+          {cls: 'tb', title: 'Image view — click: switch · right click / long press: choose', onclick: () => setView(c.view ? '' : 'pages')},
           ic(c.view ? 'view_pages' : 'view_one')
         );
       return holdBtn(vb, () =>

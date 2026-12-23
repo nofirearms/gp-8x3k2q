@@ -1020,46 +1020,13 @@ button[disabled] {
 #btp .btb {
   align-self: stretch;
 }
-/* long-press buttons */
-@property --hp {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-@keyframes holdfill {
-  to {
-    --hp: 100%;
-  }
-}
+/* buttons with a second action */
 .hold {
-  position: relative;
+  box-shadow: inset 0 0 0 1px var(--pri);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-.hold::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--pri);
-}
-.hold.holding::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(var(--pri) var(--hp), transparent 0);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  animation: holdfill var(--hold) linear forwards;
 }
 .popm {
   position: fixed;
@@ -1087,12 +1054,12 @@ button[disabled] {
 #stage.pages {
   display: block;
 }
-.pg {
+.imgpg {
   position: relative;
   width: fit-content;
   margin: 0 auto 12px;
 }
-.pg.v {
+.imgpg.v {
   width: 100%;
 }
 #stage.pages .iw {

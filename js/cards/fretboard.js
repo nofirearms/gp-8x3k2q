@@ -471,7 +471,7 @@ function fbTab(m, sc, minW) {
       const x = FB_X0 + (i + 0.5) * FB_SP,
         y = PAD + d.s * LS,
         t = String(d.f);
-      fbShape(c, d.shape, x, y, R, fbAim(m, d, n => ({x: FB_X0 + (cols.findIndex(q => q.includes(n)) + 0.5) * FB_SP, y: PAD + n.s * LS})));
+      fbShape(c, d.shape === 'next' ? 'circle' : d.shape, x, y, R); /* arrows are drawn on the neck only */
       if (d.fill === 'f') {
         c.fillStyle = d.color;
         c.fill();

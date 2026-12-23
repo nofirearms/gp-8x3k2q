@@ -110,10 +110,10 @@ function tabs() {
     ),
     btTopBtn(),
     holdBtn(
-      h('button', {cls: 'ib', title: 'History — cards practiced today · hold: all decks', onclick: () => ((hDay = 0), (hAll = false), historyModal())}, ic('history', 20)),
+      h('button', {cls: 'ib', title: 'History — cards practiced today · right click / long press: all decks', onclick: () => ((hDay = 0), (hAll = false), historyModal())}, ic('history', 20)),
       () => ((hDay = 0), (hAll = true), historyModal())
     ),
-    holdBtn(h('button', {cls: 'ib', title: 'Statistics · hold: all decks', onclick: statsDeck}, ic('bar_chart', 20)), statsAll),
+    holdBtn(h('button', {cls: 'ib', title: 'Statistics · right click / long press: all decks', onclick: statsDeck}, ic('bar_chart', 20)), statsAll),
     holdBtn(
     h(
       'button',

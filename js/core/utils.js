@@ -16,32 +16,27 @@ const fd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDat
     return fd(d);
   };
 
-/* Button with a second action on long press (or right click): accent dot in the corner,
-   a 1px outline fills while it is held, the action runs when the outline is full */
+/* Button with a second action: right click with a mouse, long press on a touch screen.
+   An accent ring around the button shows that it has one. */
 const HOLD_MS = 500;
 function holdBtn(b, action) {
   let t = 0,
     fired = false,
     x = 0,
     y = 0;
-  const stop = () => {
-      clearTimeout(t);
-      b.classList.remove('holding');
-    },
+  const stop = () => clearTimeout(t),
     run = () => {
       stop();
       fired = true;
       action(b);
     };
   b.classList.add('hold');
-  b.style.setProperty('--hold', HOLD_MS + 'ms');
   b.addEventListener('pointerdown', e => {
     fired = false;
-    if (e.button > 0) return;
+    stop();
+    if (e.pointerType == 'mouse') return;
     x = e.clientX;
     y = e.clientY;
-    stop();
-    b.classList.add('holding');
     t = setTimeout(run, HOLD_MS);
   });
   b.addEventListener('pointermove', e => {
