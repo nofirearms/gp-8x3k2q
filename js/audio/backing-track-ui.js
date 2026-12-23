@@ -98,14 +98,6 @@ function btBar(c, met) {
       BT.poke();
     },
     step = d => setBpm(Math.round(BT.bpm() / 5) * 5 + d),
-    r = h('input', {
-      type: 'range',
-      min: '50',
-      max: '220',
-      style: 'flex:1;min-width:0',
-      title: 'Backing track tempo',
-      oninput: e => setBpm(+e.target.value)
-    }),
     val = scr(BT.bpm() || 120, {label: 'Backing track tempo, BPM', min: 50, max: 220, on: setBpm}),
     vol = scr(Math.round(BT.master() * 100), {
       label: 'Master volume, %',
@@ -121,26 +113,54 @@ function btBar(c, met) {
       }
     }),
     keepB = h('button', {cls: 'ib', title: 'Save: tempo to the card, volume to the settings', onclick: () => btKeep(c)}, ic('save', 20)),
+    plates = h('div', {cls: 'btg btg-s', style: 'flex:1;min-width:0'}),
     bar = h(
       'div',
       {cls: 'box', id: 'btp'},
-      h('div', {cls: 'row', style: 'margin:0 0 4px'}, r, val),
+      h('div', {cls: 'row', style: 'margin:0 0 4px;flex-wrap:nowrap'}, h('span', {cls: 'mi', title: 'Backing track'}, ic('piano_keys', 18)), plates),
       h(
         'div',
         {cls: 'row', style: 'justify-content:space-between;margin:0;flex-wrap:nowrap;gap:0'},
         h('button', {cls: 'ib', title: 'Tempo −5', onclick: () => step(-5)}, ic('chevron_left', 22)),
         h('button', {cls: 'ib', title: 'Tempo +5', onclick: () => step(5)}, ic('chevron_right', 22)),
+        val,
         h('button', {cls: 'ib g', title: 'Stop the backing track', onclick: () => BT.stop()}, ic('stop', 22)),
         h('span', {cls: 'vl', title: 'Master volume — drag up/down'}, ic('volume_up', 18), vol),
         keepB
       )
     );
+  /* two plates: the bar that sounds now and the next one; one plate if the chord never changes */
+  let txt = null,
+    names = [],
+    raf = 0;
+  const chords = () => {
+      if (BT.chords() !== txt) {
+        txt = BT.chords();
+        names = BT.parseProg(txt).bars.map(b => [...new Set(b.map(x => x.name))].join(' '));
+        plates.dataset.k = '';
+      }
+      if (!names.length) return;
+      const i = (BT.now()?.bar || 0) % names.length,
+        list = new Set(names).size > 1 ? [names[i], names[(i + 1) % names.length]] : [names[0]],
+        k = list.join('|');
+      if (plates.dataset.k === k) return;
+      plates.dataset.k = k;
+      plates.style.gridTemplateColumns = 'repeat(' + list.length + ',minmax(0,1fr))';
+      plates.replaceChildren(...list.map((n, j) => h('div', {cls: 'btb' + (j ? '' : ' on')}, n)));
+    },
+    loop = () => {
+      if (!bar.isConnected || !btOwn()) return;
+      chords();
+      raf = requestAnimationFrame(loop);
+    };
   const upd = () => {
     const a = btOwn();
     bar.style.display = a ? '' : 'none';
     met.style.display = a ? 'none' : '';
     if (!a) return;
-    r.value = BT.bpm();
+    chords();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
     val.setv(BT.bpm());
     vol.setv(Math.round(BT.master() * 100));
     keepB.disabled = BT.bpm() == a.bpm && Math.abs(BT.master() - BT.vols().master) < 0.001;

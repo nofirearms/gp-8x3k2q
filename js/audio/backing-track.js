@@ -1673,10 +1673,12 @@ const BT = (() => {
       }
     }
   }
+  let pos = null; /* bar and beat that sound now */
   function raf() {
     if (!playing) return;
     while (uiQ.length && uiQ[0].time <= ctx.currentTime) {
       const e = uiQ.shift();
+      pos = e;
       uiCb && uiCb(e);
     }
     requestAnimationFrame(raf);
@@ -1702,6 +1704,7 @@ const BT = (() => {
     bv = null;
     nextT = ctx.currentTime + 0.1;
     uiQ = [];
+    pos = null;
     playing = true;
     const t = ctx.currentTime;
     mg.gain.cancelScheduledValues(t);
@@ -1752,6 +1755,8 @@ const BT = (() => {
       if (cfg) Object.assign(cfg, p);
     },
     bpm: () => (cfg ? cfg.bpm : 0),
+    now: () => (playing ? pos : null),
+    chords: () => (cfg ? cfg.chords : ''),
     setUi: f => {
       uiCb = f;
     },

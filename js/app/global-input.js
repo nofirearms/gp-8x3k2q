@@ -72,3 +72,22 @@ const micRelease = () => {
     MIC = null;
   }, 300000);
 };
+
+/* no browser context menu, except in text fields and over selected text (copy / paste) */
+document.addEventListener(
+  'contextmenu',
+  e => {
+    const field = e.target.closest?.(
+        'textarea, [contenteditable]:not([contenteditable=false]), input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button])'
+      ),
+      sel = getSelection(),
+      onSel =
+        sel &&
+        !sel.isCollapsed &&
+        [...sel.getRangeAt(0).getClientRects()].some(
+          r => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+        );
+    if (!field && !onSel) e.preventDefault();
+  },
+  true
+);

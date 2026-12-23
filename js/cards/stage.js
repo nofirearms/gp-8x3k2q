@@ -576,42 +576,25 @@ const curUpd = () => {
   }
 };
 function txSizeMenu(btn) {
-  document.querySelectorAll('.txmenu').forEach(x => x.remove());
-  const r = btn.getBoundingClientRect(),
-    m = h(
-      'div',
-      {
-        cls: 'txmenu',
-        style:
-          'position:fixed;z-index:200;background:var(--s2);border-radius:14px;padding:6px;box-shadow:0 8px 30px #000a;' +
-          'max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;min-width:92px;' +
-          'left:' + Math.max(6, Math.min(r.left, innerWidth - 110)) + 'px;top:' + (r.bottom + 4) + 'px'
-      },
-      h('div', {cls: 'mut', style: 'font-size:11px;padding:2px 8px'}, 'Font size'),
-      ...TXS.map(n =>
-        h(
-          'button',
-          {
-            cls: 'chip' + (n == (V.tsz || 24) ? ' on' : ''),
-            style: 'text-align:left;padding:6px 12px',
-            onclick: () => {
-              V.tsz = n;
-              m.remove();
-              $('#dp').replaceWith(dpanel());
-            }
-          },
-          n
-        )
-      )
-    );
-  document.body.append(m);
-  const off = e => {
-    if (m.contains(e.target)) return;
-    m.remove();
-    document.removeEventListener('pointerdown', off, true);
-  };
-  setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+  popMenu(
+    btn,
+    'Font size',
+    TXS.map(n => ({
+      label: n,
+      on: n == (V.tsz || 24),
+      pick: () => {
+        V.tsz = n;
+        $('#dp').replaceWith(dpanel());
+      }
+    }))
+  );
 }
+/* one button for the three brushes: click toggles the chosen one, hold opens the list */
+const BRUSHES = [
+  ['pen', 'edit', 'Pen'],
+  ['marker', 'brush', 'Marker'],
+  ['hl', 'highlight', 'Highlighter']
+];
 function dpanel() {
   curUpd();
   const c = cur(),
@@ -639,51 +622,46 @@ function dpanel() {
       style: 'background:' + x,
       onclick: () => {
         V.col = x;
-        if (V.tool == 'eraser' || !V.tool) V.tool = 'pen';
+        if (V.tool == 'eraser' || !V.tool) V.tool = V.brush || 'pen';
         curUpd();
         $('#dp').replaceWith(dpanel());
       }
     })
   );
   const im = () => c.imgs[V.ci];
-  /* text tool: the size is written under the icon; right click or long press opens the list of sizes */
+  /* text tool: the size is written under the icon */
   const txBtn = () => {
-    const b = t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line). Right click / long press: font size'),
-      click = b.onclick;
-    let lp = 0,
-      fired = false;
+    const b = t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line). Hold: font size');
     b.style.flexDirection = 'column';
     b.style.gap = '0';
     b.append(h('small', {style: 'font-size:9px;line-height:1;margin-top:-1px;opacity:.8'}, V.tsz || 24));
-    const menu = () => {
-      fired = true;
-      txSizeMenu(b);
-    };
-    b.oncontextmenu = e => {
-      e.preventDefault();
-      menu();
-    };
-    b.onpointerdown = e => {
-      fired = false;
-      clearTimeout(lp);
-      if (e.pointerType != 'mouse') lp = setTimeout(menu, 500);
-    };
-    ['onpointerup', 'onpointerleave', 'onpointercancel'].forEach(k => (b[k] = () => clearTimeout(lp)));
-    b.onclick = e => {
-      if (fired) {
-        fired = false;
-        return;
-      }
-      click.call(b, e);
-    };
-    return b;
+    return holdBtn(b, txSizeMenu);
+  };
+  const brushBtn = () => {
+    if (BRUSHES.some(x => x[0] == V.tool)) V.brush = V.tool;
+    const [k, icon, name] = BRUSHES.find(x => x[0] == V.brush) || BRUSHES[0];
+    return holdBtn(t(icon, k, name + ' — hold: choose the brush'), b =>
+      popMenu(
+        b,
+        'Brush',
+        BRUSHES.map(([key, i, label]) => ({
+          label: [ic(i, 20), label],
+          on: key == k,
+          pick: () => {
+            V.brush = V.tool = key;
+            V.sel = null;
+            stage(c);
+            curUpd();
+            $('#dp').replaceWith(dpanel());
+          }
+        }))
+      )
+    );
   };
   return h(
     'div',
     {id: 'dp'},
-    t('edit', 'pen', 'Pen'),
-    t('brush', 'marker', 'Marker'),
-    t('highlight', 'hl', 'Highlighter'),
+    brushBtn(),
     txBtn(),
     t('eraser', 'eraser', 'Eraser (right mouse button also erases)'),
     t('crop', 'select', 'Select area to turn into a new card'),
@@ -733,7 +711,7 @@ function dpanel() {
         onclick: () =>
           colorDlg(x => {
             V.col = x;
-            if (V.tool == 'eraser' || !V.tool) V.tool = 'pen';
+            if (V.tool == 'eraser' || !V.tool) V.tool = V.brush || 'pen';
             curUpd();
             $('#dp').replaceWith(dpanel());
           })
@@ -1087,41 +1065,22 @@ function toolbar(c) {
     ),
     b(ic('tune'), 'Card settings', () => setDrawer(true), 'lpb'),
     b(ic('image'), 'Images — view, add, replace, copy, delete', () => imageDlg(c)),
-    (() => {
-      /* click: create a diagram, or edit the current one if it is a diagram; hold: always a new diagram */
-      let t = 0,
-        long = false;
-      const stop = () => clearTimeout(t);
-      return h(
+    /* click: create a diagram, or edit the open one; hold: always a new diagram */
+    holdBtn(
+      h(
         'button',
         {
           cls: 'tb',
           title: 'Fretboard diagram — click: create, or edit the open one · hold: add a new one',
-          style: 'touch-action:manipulation;-webkit-touch-callout:none;user-select:none',
-          onpointerdown: () => {
-            long = false;
-            stop();
-            t = setTimeout(() => {
-              long = true;
-              fbDlg(c);
-            }, 500);
-          },
-          onpointerup: stop,
-          onpointerleave: stop,
-          onpointercancel: stop,
-          oncontextmenu: e => e.preventDefault(),
           onclick: () => {
-            if (long) {
-              long = false;
-              return;
-            }
             const im = c.imgs[V.ci];
             im && im.fb ? fbDlg(c, im) : fbDlg(c);
           }
         },
         ic('guitar')
-      );
-    })(),
+      ),
+      () => fbDlg(c)
+    ),
     b(ic('mic'), 'Audio recorder / editor', () => openAudioEditor({})),
     /* zoom (wide screens): drag left / right, mouse wheel, right click resets */
     (() => {

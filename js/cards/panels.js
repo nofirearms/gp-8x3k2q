@@ -313,7 +313,8 @@ function trainPanel(c) {
     {cls: 'box'},
     h(
       'div',
-      {cls: 'row', style: 'margin:0 0 4px'},
+      {cls: 'row', style: 'margin:0 0 4px;flex-wrap:nowrap'},
+      h('span', {cls: 'mi', title: 'Metronome'}, ic('metronome', 18)),
       h('input', {
         id: 'ts',
         type: 'range',
@@ -321,7 +322,7 @@ function trainPanel(c) {
         max: '300',
         step: '5',
         value: M.bpm,
-        style: 'flex:1',
+        style: 'flex:1;min-width:0',
         oninput: e => setM(+e.target.value)
       }),
       Object.assign(scr(M.bpm, {label: 'Metronome tempo, BPM', min: 30, max: 300, on: v => setM(v)}), {id: 'tv'})
