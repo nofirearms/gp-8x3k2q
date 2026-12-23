@@ -324,9 +324,9 @@ function libView(r) {
               ic(col ? 'chevron_right' : 'expand_more', 18)
             )
           : h('span', {style: 'width:18px;flex:none'}),
-        f && f.pin
-          ? h('span', {title: f.pinMsg || '', style: 'display:inline-flex;color:#ff4d4d;margin-right:-2px'}, ic('push_pin', 16))
-          : null,
+        h(
+          'span',
+          {cls: 'fico', title: (f && f.pin && f.pinMsg) || ''},
         ic(
           f
             ? f.trash
@@ -339,8 +339,10 @@ function libView(r) {
             : 'apps',
           18
         ),
+          f && f.pin ? h('span', {cls: 'fpin'}, ic('push_pin', 13)) : null
+        ),
         dts,
-        h('span', {style: 'flex:1'}, f ? f.name : 'All'),
+        h('span', {cls: 'fname', title: f ? f.name : ''}, f ? f.name : 'All'),
         h('span', {cls: 'cnt'}, inf ? String(tot) : n + ' / ' + t)
       );
       if (f) {
@@ -648,6 +650,28 @@ function libView(r) {
   const main = h(
     'div',
     {id: 'lm'},
+    (() => {
+      const all = [...new Set(S.cards.filter(c => c.deck == S.deck).flatMap(c => c.tags || []))].sort((a, b) => a.localeCompare(b));
+      return all.length
+        ? h(
+            'div',
+            {cls: 'tags tagbar'},
+            ...all.map(t =>
+              h(
+                'span',
+                {
+                  cls: 'tag' + (qc === t ? ' on' : ''),
+                  onclick: () => {
+                    qc = qc === t ? '' : t;
+                    draw();
+                  }
+                },
+                t
+              )
+            )
+          )
+        : null;
+    })(),
     h(
       'div',
       {cls: 'row', style: 'margin:0 0 6px'},

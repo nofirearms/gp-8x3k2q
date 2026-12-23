@@ -90,7 +90,7 @@
   margin: 0 4px;
 }
 #root.lib {
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 300px 1fr;
 }
 #root.ed {
   grid-template-columns: 1fr;
@@ -200,7 +200,7 @@
   grid-template-columns: 320px 1fr;
 }
 #root.lib {
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 300px 1fr;
 }
 .pr.on {
   background: var(--s2);
@@ -579,7 +579,7 @@ body.drg * {
   background: var(--tone) !important;
 }
 #root.lib {
-  grid-template-columns: 270px minmax(0, 1fr) 270px;
+  grid-template-columns: 290px minmax(0, 1fr) 290px;
 }
 #rp {
   background: var(--s1);
@@ -1078,4 +1078,61 @@ button[disabled] {
   height: 22px;
   margin: 0;
   accent-color: var(--pri);
+}
+
+/* folder tree: less room on the left, long names are cut, the pin lies on the icon */
+#tree .fi {
+  padding-left: 4px;
+  gap: 6px;
+}
+.fico {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.fpin {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: flex;
+  color: #ff4d4d;
+  filter: drop-shadow(0 0 1px #000);
+}
+.fname {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tree .fi .cnt {
+  flex: none;
+  white-space: nowrap;
+}
+/* recording rows: the time and the buttons stay at the right edge */
+.ar > span:has(+ [id^='ad']) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ar > [id^='ad'] {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+}
+/* tags of the deck above the card search */
+.tagbar {
+  flex: none;
+  max-height: 62px;
+  overflow-y: auto;
+  margin: 0 0 6px;
+}
+.tagbar .tag {
+  cursor: pointer;
+}
+.tagbar .tag.on {
+  background: var(--pri);
+  color: #000;
 }
