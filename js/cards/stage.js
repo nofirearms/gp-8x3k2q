@@ -155,7 +155,7 @@ function pgZoom(img) {
   }
 }
 /* all images one under another, like pages; the checked one is edited */
-function stagePages(c, st) {
+function stagePages(c, st, prev) {
   const same = st.dataset.card == c.id,
     top = same ? st.scrollTop : 0,
     hs = same ? [...st.querySelectorAll('.imgpg')].map(p => p.offsetHeight) : [],
@@ -163,8 +163,12 @@ function stagePages(c, st) {
   V.ci = Math.max(0, Math.min(V.ci, c.imgs.length - 1));
   Object.assign(st.dataset, {card: c.id, n: c.imgs.length, ci: V.ci});
   st.classList.add('pages');
-  st.innerHTML = '';
+  /* a change of the checkbox rebuilds only the two pages involved, the rest stay as they are */
+  const old = [...st.querySelectorAll(':scope > .imgpg')],
+    swap = prev != null && same && old.length == c.imgs.length;
+  if (!swap) st.innerHTML = '';
   c.imgs.forEach((im, i) => {
+    if (swap && i != prev && i != V.ci) return;
     const on = i == V.ci,
       pg = h(
         'div',
@@ -175,13 +179,15 @@ function stagePages(c, st) {
           title: 'Edit this one',
           checked: on,
           onchange: () => {
+            const was = V.ci;
             V.ci = st.dataset.ci = i;
-            stage(c);
+            stage(c, was);
           }
         })
       );
     if (hs[i]) pg.style.minHeight = hs[i] + 'px';
-    st.append(pg);
+    if (swap) old[i].replaceWith(pg);
+    else st.append(pg);
     if (on) stageOne(c, im, st, pg);
     else if (im.vid) pg.append(h('div', {cls: 'iw vw'}, vframe(im.vid)));
     else {
@@ -200,17 +206,32 @@ function stagePages(c, st) {
       new ResizeObserver(paint).observe(img);
       imUrl(im).then(u => u && (img.src = u));
     }
-    const img = pg.querySelector('img');
+    const img = pg.querySelector('img'),
+      was = swap && old[i].querySelector('img');
+    /* the new picture takes the size, source and drawing of the one it replaces, so nothing jumps */
+    if (img && was && was.src) {
+      img.width = was.naturalWidth;
+      img.height = was.naturalHeight;
+      img.style.cssText = was.style.cssText;
+      img.src = was.src;
+      const cv = pg.querySelector('canvas'),
+        cw = old[i].querySelector('canvas');
+      if (cw.width && cw.height) {
+        cv.width = cw.width;
+        cv.height = cw.height;
+        cv.getContext('2d').drawImage(cw, 0, 0);
+      }
+    }
     img?.addEventListener('load', () => {
       pg.style.minHeight = '';
       if (on && show) pg.scrollIntoView({block: 'nearest'});
     });
   });
-  st.scrollTop = top;
+  if (!swap) st.scrollTop = top;
 }
-function stage(c) {
+function stage(c, prev) {
   const st = $('#stage');
-  if (c.view == 'pages' && c.imgs.length) return stagePages(c, st);
+  if (c.view == 'pages' && c.imgs.length) return stagePages(c, st, prev);
   st.classList.remove('pages');
   delete st.dataset.card;
   st.innerHTML = '';
