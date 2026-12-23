@@ -48,16 +48,72 @@ const lapStop = () => {
     cancelAnimationFrame(LAP._r);
   }
 };
+/* the library can be minimized: its track goes on playing and the top bar button is highlighted */
+const libOn = () => !!LAP && LAP.playing();
+setInterval(() => {
+  const b = $('#libB');
+  if (b) b.classList.toggle('g', libOn());
+}, 300);
+/* the player's bar stays in the document while minimized: a detached <audio> element would pause */
+const libPark = () => $('#labg') || document.body.appendChild(h('div', {id: 'labg', style: 'display:none'}));
+let btWas = false;
+BT.sub(() => {
+  if (BT.playing() && !btWas) lapStop();
+  btWas = BT.playing();
+});
+/* links from a card to a library file: the card keeps its own playback settings */
+const isLinked = (c, a) => c.auds.some(x => x.link && (x.id == a.id || (a.lid && x.lid == a.lid)));
+function linkAud(c, a) {
+  if (!a.lid) {
+    a.lid = uid();
+    save();
+  }
+  c.auds.push({
+    id: a.id,
+    lid: a.lid,
+    link: true,
+    name: a.name || 'audio',
+    speed: a.speed,
+    vol: a.vol,
+    loop: a.loop,
+    eng: a.eng,
+    a: a.a,
+    b: a.b,
+    pos: a.pos,
+    presets: (a.presets || []).map(x => ({...x}))
+  });
+}
+/* the library file was edited and got a new id: the links follow it */
+function syncLinks(c) {
+  const all = S.decks.flatMap(k => k.alib || []),
+    moved = new Map();
+  for (const x of c.auds || []) {
+    if (!x.link) continue;
+    const l = all.filter(y => y.lid == x.lid);
+    if (l.length && !l.some(y => y.id == x.id)) moved.set(x.lid, l[0].id);
+  }
+  if (moved.size)
+    bulkSet([c.id], y =>
+      y.auds.forEach(a => {
+        if (a.link && moved.has(a.lid)) a.id = moved.get(a.lid);
+      })
+    );
+}
 function audioLibDlg() {
   const d = $('#md'),
     k = S.decks.find(x => x.id == S.deck);
   if (!k) return;
   k.alib = k.alib || [];
-  lapStop();
+  const keep = libOn() && LAP.deck == k.id;
+  if (!keep) {
+    lapStop();
+    libPark().replaceChildren();
+  }
   d.innerHTML = '';
   d.classList.add('wide', 'alib');
-  const mp = miniPlayer(),
+  const mp = keep ? LAP : miniPlayer(),
     list = h('div', {cls: 'pks'});
+  mp.deck = k.id;
   LAP = mp;
   const fa = h('input', {
     type: 'file',
@@ -142,6 +198,27 @@ function audioLibDlg() {
         },
         ic('graphic_eq', 18)
       ),
+      cur()
+        ? h(
+            'button',
+            {
+              cls: 'ib' + (isLinked(cur(), a) ? ' g' : ''),
+              title: isLinked(cur(), a) ? 'Already linked to this card' : 'Add a link to this card',
+              onclick: () => {
+                const c = cur();
+                if (isLinked(c, a)) {
+                  toast('Already in the card');
+                  return;
+                }
+                linkAud(c, a);
+                draw();
+                build();
+                toast('Link added to the card');
+              }
+            },
+            ic('link', 18)
+          )
+        : null,
       h('button', {cls: 'ib', title: 'Name and comment', onclick: () => audItemDlg(k, a)}, ic('edit', 18))
     );
     return row;
@@ -300,7 +377,7 @@ function audioLibDlg() {
   };
   d.addEventListener('keydown', d._lk, true);
   d.addEventListener('keyup', d._lu, true);
-  {
+  if (!keep) {
     const sa = k.alib.find(x => x.id == LIBSEL);
     if (sa) mp.set(sa);
   }
@@ -344,7 +421,27 @@ function audioLibDlg() {
     ),
     list,
     mp.bar,
-    h('div', {cls: 'row'}, h('button', {onclick: () => d.close()}, 'Close'))
+    h(
+      'div',
+      {cls: 'row'},
+      h('button', {onclick: () => d.close()}, 'Close'),
+      h('span', {style: 'flex:1'}),
+      h(
+        'button',
+        {
+          cls: 'ib',
+          id: 'libMin',
+          title: 'Minimize — the track keeps playing',
+          onclick: () => {
+            d.onclose = null;
+            libPark().replaceChildren(mp.bar);
+            d.close();
+            d.classList.remove('wide', 'alib');
+          }
+        },
+        ic('expand_more', 22)
+      )
+    )
   );
   d.onclose = () => {
     d.classList.remove('wide', 'alib');

@@ -8,9 +8,12 @@ async function openAudioEditor(o = {}) {
     fin = () => {
       if (lib) {
         window.save();
+        if (cur()) draw();
         o.after && o.after();
       } else draw();
     };
+  /* a link to a library file: only the playback settings and presets can be changed */
+  const linked = !lib && o.idx != null && !!(AL()[o.idx] || {}).link;
   const d = $('#ae');
   d.innerHTML = '';
   d.classList.add('wide');
@@ -167,6 +170,7 @@ async function openAudioEditor(o = {}) {
   };
   const play = () => {
     if (!E.buf) return;
+    lapStop();
     syncCfg();
     au.play()
       .then(() => {
@@ -440,6 +444,7 @@ async function openAudioEditor(o = {}) {
     capBtn.style.display = 'flex';
   };
   recBtn.onclick = async () => {
+    if (linked) return;
     if (E.rec) {
       E.rec.stop();
       return;
@@ -707,7 +712,7 @@ async function openAudioEditor(o = {}) {
         pos: startPos(),
         presets: E.presets
       };
-    if (!E.edited && E.idx != null && AL()[E.idx]) {
+    if ((!E.edited || linked) && E.idx != null && AL()[E.idx]) {
       Object.assign(AL()[E.idx], meta);
       E.saved = true;
       d.close();
@@ -791,8 +796,61 @@ async function openAudioEditor(o = {}) {
     btOff = BT.sub(btUpd);
     btUpd();
   }
+  const openB = h(
+      'button',
+      {cls: 'tb', title: 'Open audio file…', onclick: () => fileIn.click()},
+      ic('folder_open', 22)
+    ),
+    trimB = act(
+      'content_cut',
+      () => {
+        push();
+        setBuf(cutBuf(E.buf, E.a, E.b));
+        if (E.presets.length) {
+          E.presets = [];
+          E.pid = null;
+          pres();
+          st.textContent = 'Presets cleared: trimming moves the selection';
+        }
+      },
+      'Trim to selection (clears the presets)'
+    ),
+    normB = act(
+      'unfold_more',
+      () => {
+        push();
+        setBuf(normBuf(E.buf), false);
+      },
+      'Normalize (raise the peak level to 98%)'
+    ),
+    undoB = act(
+      'undo',
+      () => {
+        const u = E.undo.pop();
+        if (u) {
+          setBuf(u[0], false);
+          E.a = u[1];
+          E.b = u[2];
+          paint();
+          info();
+        }
+      },
+      'Undo'
+    ),
+    sepE = h('span', {cls: 'sep', style: 'margin:0 6px'});
+  if (linked) {
+    nameIn.readOnly = true;
+    [recBtn, capBtn, openB, trimB, normB, undoB].forEach(b => b.remove());
+  }
   d.append(
-    h('h3', {}, 'Audio editor'),
+    h('h3', {}, linked ? 'Audio editor · library link' : 'Audio editor'),
+    linked
+      ? h(
+          'div',
+          {cls: 'mut', style: 'font-size:12px;margin:-4px 0 8px'},
+          'The file belongs to the audio library. Save keeps only the playback settings and presets in this card.'
+        )
+      : null,
     h('div', {style: 'display:flex;gap:8px;align-items:stretch;margin-bottom:8px'}, nameIn, engBtn),
     presRow,
     cv,
@@ -805,8 +863,8 @@ async function openAudioEditor(o = {}) {
     h(
       'div',
       {cls: 'row', style: 'justify-content:center;gap:2px'},
-      recBtn,
-      capBtn,
+      linked ? null : recBtn,
+      linked ? null : capBtn,
       capIn,
       playB,
       pauseB,
@@ -825,48 +883,11 @@ async function openAudioEditor(o = {}) {
       chip(50),
       chip(75),
       chip(100),
-      h('span', {cls: 'sep', style: 'margin:0 6px'}),
-      act(
-        'content_cut',
-        () => {
-          push();
-          setBuf(cutBuf(E.buf, E.a, E.b));
-          if (E.presets.length) {
-            E.presets = [];
-            E.pid = null;
-            pres();
-            st.textContent = 'Presets cleared: trimming moves the selection';
-          }
-        },
-        'Trim to selection (clears the presets)'
-      ),
-      act(
-        'unfold_more',
-        () => {
-          push();
-          setBuf(normBuf(E.buf), false);
-        },
-        'Normalize (raise the peak level to 98%)'
-      ),
-      act(
-        'undo',
-        () => {
-          const u = E.undo.pop();
-          if (u) {
-            setBuf(u[0], false);
-            E.a = u[1];
-            E.b = u[2];
-            paint();
-            info();
-          }
-        },
-        'Undo'
-      ),
-      h(
-        'button',
-        {cls: 'tb', title: 'Open audio file…', onclick: () => fileIn.click()},
-        ic('folder_open', 22)
-      ),
+      sepE,
+      linked ? null : trimB,
+      linked ? null : normB,
+      linked ? null : undoB,
+      linked ? null : openB,
       fileIn,
       presB,
       exportBtn,

@@ -195,7 +195,7 @@ function trainPanel(c) {
   MINI && MINI.mp && MINI.mp.stop();
   const mp = miniPlayer(),
     selA = (V.audSel || (V.audSel = {}))[c.id],
-    auds = (sortAuds(c), c.auds).map((a, i) =>
+    auds = (sortAuds(c), syncLinks(c), c.auds).map((a, i) =>
       agrip(c, a, a.kind == 'bt'
         ? btRow(c, a, i, mp)
         : h(
@@ -205,6 +205,7 @@ function trainPanel(c) {
               onclick: e => {
                 V.audSel[c.id] = a.id;
                 BT.stop();
+                lapStop();
                 mp.start(a);
                 [...e.currentTarget.parentNode.children].forEach(x => x.classList.remove('on'));
                 e.currentTarget.classList.add('on');
@@ -213,6 +214,13 @@ function trainPanel(c) {
             h(
               'span',
               {},
+              a.link
+                ? h(
+                    'span',
+                    {title: 'Link to the audio library', style: 'display:inline-block;vertical-align:-3px;margin-right:4px;color:var(--pri)'},
+                    ic('link', 15)
+                  )
+                : null,
               a.name,
               h(
                 'span',
@@ -258,15 +266,19 @@ function trainPanel(c) {
           )
       )
     );
+  /* a track of the card takes over from the minimized library */
+  mp.bar.addEventListener('click', e => e.target.closest('button') && lapStop());
+  mp.bar.addEventListener('play', lapStop, true);
   MINI = {
     c: c.id,
     mp,
     bar: mp.bar,
     stop: mp.stop,
     toggle: async () => {
-      if (mp.playing() || BT.playing()) {
+      if (mp.playing() || BT.playing() || libOn()) {
         mp.stop();
         BT.stop();
+        lapStop();
         return true;
       }
       const a = c.auds.find(x => x.id == V.audSel[c.id]) || c.auds[0];

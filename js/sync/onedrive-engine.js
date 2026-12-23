@@ -229,6 +229,7 @@ function syMergeMeta(m, st) {
       if (!a.id) return;
       const x = al.find(y => y.id == a.id);
       if (x) {
+        if (a.lid && !x.lid) x.lid = a.lid;
         if (a.fid && !x.fid && af.some(f => f.id == a.fid)) {
           x.fid = a.fid;
           n++;

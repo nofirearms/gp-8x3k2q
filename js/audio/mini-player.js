@@ -68,7 +68,7 @@ function glMini() {
       busy(false);
       return false;
     }
-    const reg = a.b > a.a,
+    const reg = a.b > a.a && a.a < buf.duration - 0.02 /* a linked file may have been trimmed since */,
       url = await mUrl(a.id);
     if (my !== tok) return false;
     busy(false);

@@ -100,7 +100,12 @@ function tabs() {
     ),
     h(
       'button',
-      {cls: 'ib', title: 'Audio library (shared by the whole deck)', onclick: audioLibDlg},
+      {
+        cls: 'ib' + (libOn() ? ' g' : ''),
+        id: 'libB',
+        title: 'Audio library (shared by the whole deck)',
+        onclick: audioLibDlg
+      },
       ic('library_music', 20)
     ),
     btTopBtn(),
