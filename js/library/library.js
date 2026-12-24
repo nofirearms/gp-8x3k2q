@@ -62,7 +62,7 @@ function libView(r) {
     }
     return r;
   };
-  const FS = new Map(S.folders.map(f => [f.id, f.state || 'Active'])),
+  const FS = new Map(S.folders.map(f => [f.id, fstate(f.id)])),
     TRS = {
       has: id => {
         const f = FMAP().get(id);
@@ -95,7 +95,7 @@ function libView(r) {
         c.deck == S.deck &&
         okc(c) &&
         (!is || is.has(c.folder)) &&
-        FS.get(c.folder) != 'Info' &&
+        (FS.get(c.folder) || 'Active') == 'Active' &&
         c.due <= td
       )
         t += c.parts.reduce((a, p) => a + dur(p), 0);
@@ -255,7 +255,7 @@ function libView(r) {
       showF = f =>
         f.trash
           ? !hideEmpty || f.id === selF
-          : showAF || (f.state || 'Active') != 'Archived' || sub(f.id).includes(selF),
+          : showAF || fstate(f.id) != 'Archived' || sub(f.id).includes(selF),
       okf0 = f =>
         revF(f.id) ||
         (showF(f) &&
@@ -263,7 +263,7 @@ function libView(r) {
           (!hideEmpty ||
             stat(sub(f.id))[0] > 0 ||
             f.id === selF ||
-            f.state == 'Info' ||
+            fstate(f.id) == 'Info' ||
             f.pin ||
             sub(f.id).includes(selF) ||
             sub(f.id).some(i => (FMAP().get(i) || {}).state == 'Info' || (FMAP().get(i) || {}).pin)));
@@ -277,7 +277,7 @@ function libView(r) {
     };
     const row = (f, d) => {
       const [n, t] = stat(f ? sub(f.id) : null),
-        inf = !!f && f.state == 'Info',
+        inf = !!f && fstate(f.id) == 'Info',
         tot = inf
           ? S.cards.filter(c => c.deck == S.deck && okv(c) && sub(f.id).includes(c.folder)).length
           : 0,
@@ -289,7 +289,7 @@ function libView(r) {
               .slice(1)
               .map(i => FMAP().get(i))
               .filter(Boolean),
-            ar = ds.some(g => g.state == 'Archived' && !showF(g)),
+            ar = ds.some(g => fstate(g.id) == 'Archived' && !showF(g)),
             gr = hideEmpty && ds.some(g => showF(g) && !okf(g));
           if (!ar && !gr) return null;
           return h(
@@ -306,7 +306,7 @@ function libView(r) {
             'fi' +
             (selF === (f ? f.id : null) ? ' on' : '') +
             (n || inf || (f && f.pin) ? '' : ' dim') +
-            (f && f.state == 'Archived' ? ' arch' : '') +
+            (f && fstate(f.id) == 'Archived' ? ' arch' : '') +
             (inf ? ' info' : '') +
             (f && f.trash ? ' trash' : ''),
           style: 'margin-left:' + d * 14 + 'px' + (f && fcol(f) ? ';color:' + fcol(f) : ''),
@@ -348,9 +348,9 @@ function libView(r) {
           f
             ? f.trash
               ? 'delete'
-              : f.state == 'Archived'
+              : fstate(f.id) == 'Archived'
                 ? 'archive'
-                : f.state == 'Info'
+                : fstate(f.id) == 'Info'
                   ? 'info'
                   : 'folder'
             : 'apps',
@@ -402,9 +402,9 @@ function libView(r) {
     pinm.textContent = (fo && fo.pin && fo.pinMsg) || '';
     pinm.style.display = pinm.textContent ? '' : 'none';
     title.style.color = fo
-      ? fo.state == 'Info'
+      ? fstate(fo.id) == 'Info'
         ? 'var(--info)'
-        : fo.state == 'Archived'
+        : fstate(fo.id) == 'Archived'
           ? 'var(--arch)'
           : fcol(fo)
       : '';
@@ -418,7 +418,7 @@ function libView(r) {
         else cc.n++;
       });
       const sp = (n, col) => (n ? h('span', {style: 'color:' + col + ';margin-right:8px'}, String(n)) : null),
-        es = fo && fo.state == 'Info' ? '' : est(ids).replace(/^ · /, '');
+        es = fo && fstate(fo.id) == 'Info' ? '' : est(ids).replace(/^ · /, '');
       cnt.replaceChildren(
         ...[
           sp(cc.i, 'var(--info)'),
@@ -435,7 +435,9 @@ function libView(r) {
           ? true
           : (c.state || 'Active') == 'Archived'
             ? showArC
-            : isInfoCard(c)
+            : inArch(c) /* archived by its folder: listed like the folder's other cards, whatever the date */
+              ? true
+              : isInfoCard(c)
               ? showND || !!selF
               : showND || c.due <= td,
       cs = S.cards

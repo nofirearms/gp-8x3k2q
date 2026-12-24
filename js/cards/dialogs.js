@@ -25,12 +25,12 @@ function pickFolderDlg(o) {
           {
             cls:
               'fi' +
-              (f.state == 'Archived' ? ' arch' : f.state == 'Info' ? ' info' : '') +
+              (fstate(f.id) == 'Archived' ? ' arch' : fstate(f.id) == 'Info' ? ' info' : '') +
               (dk == o.deck && f.id === o.folder ? ' on' : ''),
             style: 'margin-left:' + dp * 14 + 'px' + (fcol(f) ? ';color:' + fcol(f) : ''),
             onclick: () => pick(f.id)
           },
-          ic(f.state == 'Archived' ? 'archive' : f.state == 'Info' ? 'info' : 'folder', 18),
+          ic(fstate(f.id) == 'Archived' ? 'archive' : fstate(f.id) == 'Info' ? 'info' : 'folder', 18),
           f.name
         )
       ),

@@ -2,15 +2,27 @@
 
 let _fm = null;
 const FMAP = () => _fm || (_fm = new Map(S.folders.map(f => [f.id, f])));
+/* state a folder behaves with: everything inside an archived folder is archived too (stored states are not changed,
+   so restoring the parent brings the subfolders back as they were) */
+const fstate = id => {
+  let f = FMAP().get(id),
+    n = 0;
+  const own = (f && f.state) || 'Active';
+  while (f && n++ < 50) {
+    if (f.state == 'Archived') return 'Archived';
+    f = FMAP().get(f.p);
+  }
+  return own;
+};
 const tone = c => {
+  const s = fstate(c.folder);
+  if (c.state == 'Archived' || s == 'Archived') return 'arch';
   if (c.state == 'Info') return 'info';
-  if (c.state == 'Archived') return 'arch';
-  const f = FMAP().get(c.folder);
-  return f ? (f.state == 'Info' ? 'info' : f.state == 'Archived' ? 'arch' : '') : '';
+  return s == 'Info' ? 'info' : '';
 };
 const fcol = (f, anc) => {
   if (!f) return '';
-  if (!anc && (f.state == 'Archived' || f.state == 'Info')) return '';
+  if (!anc && ['Archived', 'Info'].includes(fstate(f.id))) return '';
   let g = f,
     n = 0;
   while (g && n++ < 50) {
@@ -30,16 +42,7 @@ const fpath = fid => {
   }
   return p.join(' / ');
 };
-const inArch = c => {
-  if (c.state == 'Archived') return true;
-  let f = FMAP().get(c.folder),
-    n = 0;
-  while (f && n++ < 50) {
-    if (f.state == 'Archived') return true;
-    f = FMAP().get(f.p);
-  }
-  return false;
-};
+const inArch = c => c.state == 'Archived' || fstate(c.folder) == 'Archived';
 const archDue = cs => {
   const t = today();
   cs.forEach(c => {
@@ -47,13 +50,12 @@ const archDue = cs => {
   });
 };
 const isInfoCard = c => {
-  if (c.state == 'Info') return true;
-  const f = FMAP().get(c.folder);
-  return !!f && f.state == 'Info';
+  const s = fstate(c.folder);
+  return s != 'Archived' && (c.state == 'Info' || s == 'Info');
 };
 const dueByDeck = () => {
   const td = today(),
-    FS = new Map(S.folders.map(f => [f.id, f.state || 'Active'])),
+    FS = new Map(S.folders.map(f => [f.id, fstate(f.id)])),
     m = {};
   S.decks.forEach(k => (m[k.id] = [0, 0]));
   S.cards.forEach(c => {
