@@ -55,6 +55,28 @@ function fbIcon(s, size = 20) {
   return e;
 }
 
+/* note signs for the length buttons: whole, half, quarter, eighth, sixteenth */
+function fbDurIcon(k) {
+  const e = document.createElementNS(NS, 'svg');
+  e.setAttribute('viewBox', '0 0 24 24');
+  e.setAttribute('width', 22);
+  e.setAttribute('height', 22);
+  e.setAttribute('fill', 'none');
+  e.setAttribute('stroke', 'currentColor');
+  e.setAttribute('stroke-width', '1.8');
+  const head = (x, y, full) =>
+      `<ellipse cx="${x}" cy="${y}" rx="4.4" ry="3.2" transform="rotate(-20 ${x} ${y})"${full ? ' fill="currentColor"' : ''}/>`,
+    flag = y => `<path d="M13.2 ${y}c1 3 6 3.5 4.3 8"/>`;
+  e.innerHTML =
+    k == 'w'
+      ? head(12, 12)
+      : head(9, 18, k != 'h') +
+        '<path d="M13.2 17V3"/>' +
+        (k == 'e' || k == 's' ? flag(3) : '') +
+        (k == 's' ? flag(8) : '');
+  return e;
+}
+
 /* ---------- diagram data as text (copy it here, paste it into another card) ---------- */
 const FB_TYPE = 'guitar-practice-fretboard';
 const fbDataText = m => JSON.stringify({type: FB_TYPE, v: 1, fb: m});
@@ -146,30 +168,33 @@ function fbG(m) {
     cx: f => (f === 0 ? NUT / 2 + 2 : NUT + (f - 0.5) * m.fw)
   };
 }
-/* positions of the marks; several marks in one cell are spread side by side */
+/* positions of the marks; several marks on one fret stand in columns. A mark never stands to the left of a mark
+   with a smaller number on the same fret (marks of one chord share a number and may stand in one column). */
 function fbPos(m, g) {
-  const cells = {},
-    out = [],
-    mx = {};
+  const next = {} /* first free column of a cell */,
+    fr = {} /* per fret: number of the last mark, its rightmost column, the lowest column allowed, columns used */,
+    col = [];
+  let cnt = 0;
   m.dots.forEach((d, i) => {
-    (cells[d.s + '_' + d.f] = cells[d.s + '_' + d.f] || []).push(i);
+    const num = d.info ? 0 : d.ch && cnt ? cnt : ++cnt,
+      F = fr[d.f] || (fr[d.f] = {num: 0, max: 0, min: 0, n: 1}),
+      key = d.s + '_' + d.f;
+    if (num && num !== F.num) {
+      F.min = F.max;
+      F.num = num;
+    }
+    const c = Math.max(next[key] || 0, num ? F.min : 0);
+    col[i] = c;
+    next[key] = c + 1;
+    if (num) F.max = Math.max(F.max, c);
+    F.n = Math.max(F.n, c + 1);
   });
-  for (const q in cells) {
-    const ff = m.dots[cells[q][0]].f;
-    mx[ff] = Math.max(mx[ff] || 1, cells[q].length);
-  }
-  for (const k in cells) {
-    const a = cells[k],
-      f0 = m.dots[a[0]].f,
-      n = mx[f0],
-      dw = f0 === 0 ? g.NUT - 8 : g.FW - 6,
+  return m.dots.map((d, i) => {
+    const n = fr[d.f].n,
+      dw = d.f === 0 ? g.NUT - 8 : g.FW - 6,
       step = n > 1 ? Math.min(2 * g.R + 2, (dw - 2 * g.R) / (n - 1)) : 0;
-    a.forEach((idx, j) => {
-      const d = m.dots[idx];
-      out[idx] = {x: g.cx(d.f) + (j - (n - 1) / 2) * step, y: g.sy(d.s)};
-    });
-  }
-  return out;
+    return {x: g.cx(d.f) + (col[i] - (n - 1) / 2) * step, y: g.sy(d.s)};
+  });
 }
 const fbLum = hx => {
   const n = parseInt(hx.slice(1), 16);
@@ -236,7 +261,7 @@ function fbDraw(c, sc, m) {
   const g = fbG(m),
     w = g.W,
     bg = m.bg,
-    fg = fbLum(bg) > 140 ? '#222' : '#d9d9d9';
+    fg = fbLum(bg) > 130 ? '#222' : '#d9d9d9';
   c.setTransform(sc, 0, 0, sc, 0, 0);
   c.fillStyle = '#000';
   c.fillRect(0, 0, w, g.H);
@@ -309,7 +334,7 @@ function fbDraw(c, sc, m) {
       }
       const t = String(nums[i]);
       c.font = '600 ' + (t.length > 2 ? 9 : t.length > 1 ? 11 : 13) + 'px "Segoe UI",Arial,sans-serif';
-      c.fillStyle = d.fill === 'f' ? (fbLum(d.color) > 140 ? '#000' : '#fff') : d.color;
+      c.fillStyle = d.fill === 'f' ? (fbLum(d.color) > 130 ? '#000' : '#fff') : d.color;
       if (!m.hn && nums[i]) c.fillText(t, p.x, p.y + (d.shape === 'triangle' ? 3 : d.shape === 'tridown' ? -3 : 0.5));
     });
 }
@@ -486,7 +511,7 @@ function fbTab(m, sc, minW) {
         c.stroke();
       }
       c.font = '600 ' + (t.length > 1 ? 10 : 11) + 'px "Segoe UI",Arial,sans-serif';
-      c.fillStyle = d.fill === 'f' ? (fbLum(d.color) > 140 ? '#000' : '#fff') : d.color;
+      c.fillStyle = d.fill === 'f' ? (fbLum(d.color) > 130 ? '#000' : '#fff') : d.color;
       c.fillText(t, x, y + (d.shape === 'triangle' ? 2 : d.shape === 'tridown' ? -2 : 0.5));
     })
   );
@@ -834,7 +859,7 @@ function fbDlg(c, im, init) {
   });
 
   /* marker controls */
-  /* shape: click picks an outline mark, right click / long press a filled one */
+  /* shape: click picks a filled mark, right click / long press an outline one */
   const pickShape = (s, fill) => {
     FBK.shape = s;
     FBK.fill = fill;
@@ -849,12 +874,12 @@ function fbDlg(c, im, init) {
           cls: 'tb',
           title:
             (s === 'next' ? 'Points to the next note (square: it repeats)' : s) +
-            ' — click: outline · right click / long press: filled',
-          onclick: () => pickShape(s, false)
+            ' — click: filled · right click / long press: outline',
+          onclick: () => pickShape(s, true)
         },
         fbIcon(s)
       ),
-      () => pickShape(s, true)
+      () => pickShape(s, false)
     )
   );
   const swBtns = FB_COLS.map(x =>
@@ -909,18 +934,36 @@ function fbDlg(c, im, init) {
     paint();
     return b;
   };
-  const infoBtn = icoTg(
-    'no_number',
-    'No number (info mark): it does not take a place in the numbering',
-    () => FBK.info,
-    v => (FBK.info = v)
+  /* kind of the next marks: exactly one of the three is chosen */
+  const KINDS = [
+    ['info', 'No number (info mark): it does not take a place in the numbering', true, false],
+    ['dots_row', 'New number: every mark gets the next number', false, true],
+    ['dots_col', 'Same number: the mark shares the previous number (a chord)', false, false]
+  ];
+  const kindBtns = KINDS.map(([icon, title, info, inc]) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        cls: 'tb',
+        title,
+        onclick: () => {
+          FBK.info = info;
+          if (!info) FBK.inc = inc;
+          paintKind();
+        }
+      },
+      ic(icon)
+    )
   );
-  const incBtn = icoTg(
-    'new_number',
-    'New number — on: every mark gets the next number; off: marks share the previous number (a chord)',
-    () => FBK.inc,
-    v => (FBK.inc = v)
-  );
+  const paintKind = () =>
+    kindBtns.forEach((b, i) => {
+      const [, , info, inc] = KINDS[i],
+        on = info ? !!FBK.info : !FBK.info && !!FBK.inc === inc;
+      b.classList.toggle('g', on);
+      b.setAttribute('aria-pressed', on);
+    });
+  paintKind();
   const eraseBtn = icoTg(
     'eraser',
     'Erase mode: a click removes a mark',
@@ -969,14 +1012,14 @@ function fbDlg(c, im, init) {
       {
         type: 'button',
         cls: 'chip',
-        title: 'Note length of the next marks',
-        style: 'padding:6px 10px',
+        title: 'Note length of the next marks: ' + l,
+        style: 'padding:4px 9px;display:inline-flex',
         onclick: () => {
           FBK.dur = k;
           paintShow();
         }
       },
-      l
+      fbDurIcon(k)
     )
   );
   const paintShow = () => {
@@ -1000,8 +1043,7 @@ function fbDlg(c, im, init) {
     ...swBtns,
     custom,
     h('span', {cls: 'sep'}),
-    infoBtn,
-    incBtn,
+    ...kindBtns,
     eraseBtn,
     h(
       'button',
@@ -1200,7 +1242,7 @@ function fbDlg(c, im, init) {
               FBK.color = p.color;
               FBK.fill = !!p.fill;
               FBK.info = !!p.info;
-              infoBtn.classList.toggle('g', FBK.info);
+              paintKind();
               paintMk();
             }
           },

@@ -181,6 +181,7 @@ function stagePages(c, st, prev) {
           onchange: () => {
             const was = V.ci;
             V.ci = st.dataset.ci = i;
+            V.last = null;
             stage(c, was);
           }
         })
@@ -188,24 +189,8 @@ function stagePages(c, st, prev) {
     if (hs[i]) pg.style.minHeight = hs[i] + 'px';
     if (swap) old[i].replaceWith(pg);
     else st.append(pg);
-    if (on) stageOne(c, im, st, pg);
-    else if (im.vid) pg.append(h('div', {cls: 'iw vw'}, vframe(im.vid)));
-    else {
-      const img = h('img'),
-        cv = h('canvas');
-      pg.append(h('div', {cls: 'iw'}, img, cv));
-      const paint = () => {
-        cv.width = img.clientWidth;
-        cv.height = img.clientHeight;
-        drawStrokes(cv.getContext('2d'), im.strokes, cv.width, cv.height);
-      };
-      img.onload = () => {
-        pgZoom(img);
-        paint();
-      };
-      new ResizeObserver(paint).observe(img);
-      imUrl(im).then(u => u && (img.src = u));
-    }
+    if (!on && im.vid) pg.append(h('div', {cls: 'iw vw'}, vframe(im.vid)));
+    else stageOne(c, im, st, pg, on);
     const img = pg.querySelector('img'),
       was = swap && old[i].querySelector('img');
     /* the new picture takes the size, source and drawing of the one it replaces, so nothing jumps */
@@ -245,7 +230,10 @@ function stage(c, prev) {
   stageOne(c, im, st, st);
 }
 /* the editable view of one image: `st` scrolls and takes gestures, `host` gets the content */
-function stageOne(c, im, st, host) {
+/* `on` = the image chosen for editing (crop, diagram editor); drawing works on every image */
+function stageOne(c, im, st, host, on = true) {
+  /* two-finger state is shared by all pages of `st` */
+  const G = st._g || (st._g = {pin: false, n: 0, d: 0});
   if (im.vid) {
     st.onwheel = null;
     host.append(
@@ -266,7 +254,7 @@ function stageOne(c, im, st, host) {
     cv = h('canvas', {cls: 'on'}),
     iw = h('div', {cls: 'iw'}, img, cv);
   let cu = null;
-  if (V.zoom != 1 && V.fitW) {
+  if (on && V.zoom != 1 && V.fitW) {
     img.style.maxWidth = img.style.maxHeight = 'none';
     img.style.width = Math.round(V.fitW * V.zoom) + 'px';
   }
@@ -284,7 +272,7 @@ function stageOne(c, im, st, host) {
     cv.height = img.clientHeight;
     const x = cv.getContext('2d');
     drawStrokes(x, im.strokes, cv.width, cv.height);
-    if (V.sel && V.tool == 'select') {
+    if (on && V.sel && V.tool == 'select') {
       const q = V.sel,
         X = Math.min(q.x0, q.x1) * cv.width,
         Y = Math.min(q.y0, q.y1) * cv.height,
@@ -300,11 +288,12 @@ function stageOne(c, im, st, host) {
     }
   };
   img.onload = () => {
-    fit();
+    if (on) fit();
+    else pgZoom(img);
     paint();
   };
   new ResizeObserver(paint).observe(img);
-  if (im.fb) img.ondblclick = () => fbDlg(c, im);
+  if (on && im.fb) img.ondblclick = () => fbDlg(c, im);
   imUrl(im).then(u => {
     if (u) img.src = u;
   });
@@ -325,9 +314,6 @@ function stageOne(c, im, st, host) {
     );
   };
   cv.oncontextmenu = e => e.preventDefault();
-  let pin = false,
-    pn = 0,
-    pd = 0;
   /* text labels can be dragged with the text tool, or when no tool is selected */
   const txAt = (e, [x, y, r] = pos(e)) =>
       [...(im.strokes || [])].reverse().find(s => s.tx != null && txHit(s, x, y, r.width, r.height)),
@@ -382,10 +368,10 @@ function stageOne(c, im, st, host) {
     'pd',
     'pointerdown',
     () => {
-      pn++;
-      if (pn == 2) {
-        abort();
-        pin = true;
+      G.n++;
+      if (G.n == 2) {
+        st._abort?.();
+        G.pin = true;
       }
     },
     true
@@ -394,8 +380,8 @@ function stageOne(c, im, st, host) {
     'pu',
     'pointerup',
     () => {
-      pn = Math.max(0, pn - 1);
-      if (!pn) pin = false;
+      G.n = Math.max(0, G.n - 1);
+      if (!G.n) G.pin = false;
     },
     true
   );
@@ -403,8 +389,8 @@ function stageOne(c, im, st, host) {
     'pc',
     'pointercancel',
     () => {
-      pn = Math.max(0, pn - 1);
-      if (!pn) pin = false;
+      G.n = Math.max(0, G.n - 1);
+      if (!G.n) G.pin = false;
     },
     true
   );
@@ -413,9 +399,9 @@ function stageOne(c, im, st, host) {
     'touchstart',
     e => {
       if (e.touches.length == 2) {
-        abort();
-        pin = true;
-        pd = dist(e.touches);
+        st._abort?.();
+        G.pin = true;
+        G.d = dist(e.touches);
       }
     },
     {capture: true, passive: true}
@@ -427,13 +413,13 @@ function stageOne(c, im, st, host) {
       if (e.touches.length != 2) return;
       e.preventDefault();
       const d = dist(e.touches);
-      if (!pd) {
-        pd = d;
+      if (!G.d) {
+        G.d = d;
         return;
       }
-      const f = d / pd;
+      const f = d / G.d;
       if (Math.abs(f - 1) < 0.01) return;
-      pd = d;
+      G.d = d;
       const r = st.getBoundingClientRect(),
         mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left,
         my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top,
@@ -456,7 +442,9 @@ function stageOne(c, im, st, host) {
         return;
       }
     }
-    if (pin || !V.tool) return;
+    if (G.pin || !V.tool || (!on && V.tool == 'select')) return;
+    st._abort = abort;
+    if (st.classList.contains('pages')) V.last = im;
     cv.setPointerCapture(e.pointerId);
     if (e.button == 2 || V.tool == 'eraser') {
       cu = {er: 1};
@@ -479,7 +467,7 @@ function stageOne(c, im, st, host) {
   };
   cv.onpointermove = e => {
     if (!cu && V.tool == 'text') cv.style.cursor = txAt(e) ? 'move' : 'text';
-    if (pin || !cu) return;
+    if (G.pin || !cu) return;
     if (cu.mv) {
       mvDrag(e);
       return;
@@ -573,7 +561,9 @@ function stageOne(c, im, st, host) {
   /* with no tool selected the canvas lets pointer events through to the image */
   img.draggable = false;
   img.onpointerdown = e => {
-    if (V.tool || pin || e.button) return;
+    if (V.tool || G.pin || e.button) return;
+    st._abort = abort;
+    V.last = im;
     const s = txAt(e);
     if (!s) return;
     e.preventDefault();
@@ -583,7 +573,7 @@ function stageOne(c, im, st, host) {
   img.onpointermove = e => {
     if (V.tool) return;
     if (cu && cu.mv) {
-      if (!pin) mvDrag(e);
+      if (!G.pin) mvDrag(e);
     } else img.style.cursor = txAt(e) ? 'move' : '';
   };
   img.onpointerup = () => {
@@ -659,12 +649,11 @@ const PEN =
   ) +
   '") 3 21, crosshair';
 const curUpd = () => {
-  const cv = $('#stage.pages .imgpg.on canvas') || $('#stage:not(.pages) canvas');
-  if (cv) {
+  document.querySelectorAll('#stage canvas').forEach(cv => {
     cv.classList.toggle('on', !!V.tool);
     cv.style.cursor =
       V.tool == 'select' ? 'crosshair' : V.tool == 'eraser' ? 'cell' : V.tool == 'text' ? 'text' : PEN;
-  }
+  });
 };
 function txSizeMenu(btn) {
   popMenu(
@@ -719,7 +708,8 @@ function dpanel() {
       }
     })
   );
-  const im = () => c.imgs[V.ci];
+  /* undo / clear act on the picture that was drawn on last */
+  const im = () => (c.view == 'pages' && c.imgs.includes(V.last) ? V.last : c.imgs[V.ci]);
   /* text tool: the size is written under the icon */
   const txBtn = () => {
     const b = t('text_fields', 'text', 'Text — click on the image and type (Enter to finish, Shift+Enter for a new line). right click / long press: font size');

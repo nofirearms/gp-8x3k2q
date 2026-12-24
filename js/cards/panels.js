@@ -228,6 +228,7 @@ function trainPanel(c) {
                 [
                   a.speed && a.speed != 100 ? a.speed + '%' : '',
                   a.vol != null && a.vol != 100 ? 'vol ' + a.vol + '%' : '',
+                  a.semi ? (a.semi > 0 ? '+' : '') + a.semi + ' st' : '',
                   a.loop ? 'loop' : '',
                   a.b > a.a ? a.a.toFixed(1) + '–' + a.b.toFixed(1) + 's' : ''
                 ]
@@ -313,7 +314,7 @@ function trainPanel(c) {
     {cls: 'box'},
     h(
       'div',
-      {cls: 'row', style: 'margin:0 0 4px;flex-wrap:nowrap'},
+      {cls: 'row mp1', style: 'margin:0 0 4px;flex-wrap:nowrap'},
       h('span', {cls: 'mi', title: 'Metronome'}, ic('metronome', 18)),
       h('input', {
         id: 'ts',
@@ -329,7 +330,7 @@ function trainPanel(c) {
     ),
     h(
       'div',
-      {cls: 'row', style: 'justify-content:space-between;margin:0;flex-wrap:nowrap;gap:0'},
+      {cls: 'row mp2', style: 'justify-content:space-between;margin:0;flex-wrap:nowrap;gap:0'},
       h(
         'button',
         {cls: 'ib', title: 'Tempo −5', onclick: () => setM(Math.round(M.bpm / 5) * 5 - 5)},

@@ -104,6 +104,7 @@ class GP {
     this.rbLo = 0; /* where the slowed-down buffer starts */
     this.loop = false;
     this.rate = 1;
+    this.semi = 0; /* pitch shift, semitones */
     this.paused = true;
     this.pos = 0;
     this.node = null;
@@ -152,14 +153,21 @@ class GP {
     this.b = b ? b.duration : 0;
     this.S = null;
   }
+  /* pitch ratio, and the time stretch needed so that tempo stays `rate` after resampling by that ratio */
+  get pr() {
+    return Math.pow(2, this.semi / 12);
+  }
+  get k() {
+    return this.semi ? this.rate / this.pr : this.rate;
+  }
   _mode() {
-    return this.native ? 'el' : this.rate == 1 || this.b - this.a > 0.1 ? 'wa' : 'el';
+    return this.native && !this.semi ? 'el' : this.k == 1 || this.b - this.a > 0.1 ? 'wa' : 'el';
   }
   get currentTime() {
     if (this.paused || !this.S) return this.pos;
     if (this.mode == 'el') return this.el ? this.el.currentTime : this.pos;
     const S = this.S,
-      x = this.o0 + ac.currentTime - this.t0;
+      x = this.o0 + (ac.currentTime - this.t0) * (S.p || 1);
     if (S.rb) {
       const ls = S.ls || 0,
         u = S.loop ? (x < S.d ? x : ls + ((x - ls) % (S.d - ls))) : Math.min(x, S.d);
@@ -173,7 +181,7 @@ class GP {
     if (this.paused) this.pos = p;
     else {
       const v = ++this.ver;
-      if (this._mode() == 'wa' && this.rate != 1 && p < this.rbLo - 1e-6) {
+      if (this._mode() == 'wa' && this.k != 1 && p < this.rbLo - 1e-6) {
         clearTimeout(this.dt);
         this._prep().then(() => {
           if (v == this.ver && !this.paused) this._go(p);
@@ -181,9 +189,9 @@ class GP {
       } else this._go(p);
     }
   }
-  config(a, b, loop, rate, lo = a) {
+  config(a, b, loop, rate, lo = a, semi = this.semi) {
     lo = Math.max(0, Math.min(lo, a));
-    if (a == this.a && b == this.b && loop == this.loop && rate == this.rate) {
+    if (a == this.a && b == this.b && loop == this.loop && rate == this.rate && semi == this.semi) {
       if (lo != this.lo) {
         this.lo = lo;
         if (this.paused) this.pos = Math.min(Math.max(this.pos, lo), b);
@@ -197,6 +205,7 @@ class GP {
     this.b = b;
     this.loop = loop;
     this.rate = rate;
+    this.semi = semi;
     this.rb = null;
     if (!pl) {
       this.pos = Math.min(Math.max(this.pos, lo), b);
@@ -209,14 +218,14 @@ class GP {
         if (this._mode() == 'wa') await this._prep();
         else this.rb = null;
         if (v != this.ver || this.paused) return;
-        if (this._mode() == 'wa' && this.rate != 1 && !this.rb) return;
+        if (this._mode() == 'wa' && this.k != 1 && !this.rb) return;
         this._go(Math.min(Math.max(pos, this.lo), Math.max(this.a, this.b - 0.01)));
       },
-      rate == 1 ? 0 : 200
+      this.k == 1 ? 0 : 200
     );
   }
   async _prep() {
-    if (this.rate == 1 || this._mode() != 'wa') {
+    if (this.k == 1 || this._mode() != 'wa') {
       this.rb = null;
       this.rr = 1;
       return;
@@ -225,7 +234,7 @@ class GP {
       lo = this.lo,
       s0 = Math.floor(lo * sr),
       s1 = Math.min(this.buf.length, Math.floor(this.b * sr)),
-      key = gid(this.buf) + '|' + s0 + '|' + s1 + '|' + this.rate.toFixed(4);
+      key = gid(this.buf) + '|' + s0 + '|' + s1 + '|' + this.k.toFixed(4);
     let hit = GCACHE.get(key);
     if (!hit) {
       if (this.tok) this.tok.cancel = true;
@@ -233,7 +242,7 @@ class GP {
         chs = [];
       for (let k = 0; k < this.buf.numberOfChannels; k++)
         chs.push(this.buf.getChannelData(k).subarray(s0, s1));
-      hit = await wsola(chs, sr, this.rate, p => this.onprog && this.onprog(p), tok);
+      hit = await wsola(chs, sr, this.k, p => this.onprog && this.onprog(p), tok);
       if (!hit) return;
       GCACHE.set(key, hit);
       if (GCACHE.size > 4) GCACHE.delete(GCACHE.keys().next().value);
@@ -253,7 +262,7 @@ class GP {
     if (this._mode() == 'wa') {
       await this._prep();
       if (v != this.ver) return;
-      if (this.rate != 1 && !this.rb) return;
+      if (this.k != 1 && !this.rb) return;
     } else this.rb = null;
     this._go(p);
   }
@@ -315,6 +324,8 @@ class GP {
         src.loopEnd = b;
       }
     }
+    this.S.p = this.pr;
+    src.playbackRate.value = this.S.p;
     src.connect(this.gain);
     src.onended = () => {
       if (this.node !== src) return;

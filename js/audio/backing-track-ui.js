@@ -117,10 +117,10 @@ function btBar(c, met) {
     bar = h(
       'div',
       {cls: 'box', id: 'btp'},
-      h('div', {cls: 'row', style: 'margin:0 0 4px;flex-wrap:nowrap'}, h('span', {cls: 'mi', title: 'Backing track'}, ic('piano_keys', 18)), plates),
+      h('div', {cls: 'row mp1', style: 'margin:0 0 4px;flex-wrap:nowrap'}, h('span', {cls: 'mi', title: 'Backing track'}, ic('piano_keys', 18)), plates),
       h(
         'div',
-        {cls: 'row', style: 'justify-content:space-between;margin:0;flex-wrap:nowrap;gap:0'},
+        {cls: 'row mp2', style: 'justify-content:space-between;margin:0;flex-wrap:nowrap;gap:0'},
         h('button', {cls: 'ib', title: 'Tempo −5', onclick: () => step(-5)}, ic('chevron_left', 22)),
         h('button', {cls: 'ib', title: 'Tempo +5', onclick: () => step(5)}, ic('chevron_right', 22)),
         val,

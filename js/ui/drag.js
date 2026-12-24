@@ -344,7 +344,8 @@ function scr(v, o = {}) {
     ev.stopPropagation();
     if (mv && y0 != null) return;
     y0 = null;
-    edit();
+    if (o.menu) o.menu(e);
+    else edit();
   };
   e.onpointerdown = ev => {
     if (ev.button > 0) return;

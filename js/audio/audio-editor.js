@@ -26,6 +26,7 @@ async function openAudioEditor(o = {}) {
       b: 0,
       loop: false,
       speed: 100,
+      semi: 0,
       vol: 100,
       url: null,
       pk: null,
@@ -145,7 +146,7 @@ async function openAudioEditor(o = {}) {
   };
   const syncCfg = () => {
     au.native = E.eng == 'native';
-    au.config(E.a, E.b, E.loop, E.speed / 100, Math.min(E.a, startPos()));
+    au.config(E.a, E.b, E.loop, E.speed / 100, Math.min(E.a, startPos()), E.semi);
   };
   const toStart = () => {
     syncCfg();
@@ -498,6 +499,33 @@ async function openAudioEditor(o = {}) {
     fmt: v => v + '%',
     on: v => {
       E.speed = v;
+    },
+    menu: b =>
+      popMenu(
+        b,
+        'Speed',
+        [50, 60, 70, 80, 90, 100].map(v => ({
+          label: v + '%',
+          on: v == E.speed,
+          pick: () => {
+            sp.setv(v);
+            E.speed = v;
+            if (E.buf) syncCfg();
+          }
+        }))
+      )
+  });
+  sp.classList.add('hold');
+  sp.title = 'Click: type a value · drag: change · right click / long press: quick choice';
+  const pt = scr(0, {
+    label: 'Pitch, semitones',
+    min: -12,
+    max: 12,
+    px: 20,
+    fmt: v => (v > 0 ? '+' : '') + v,
+    on: v => {
+      E.semi = v;
+      if (E.buf) syncCfg();
     }
   });
   const volR = h('input', {
@@ -518,20 +546,6 @@ async function openAudioEditor(o = {}) {
         volR.value = v;
       }
     };
-  const chip = v =>
-    h(
-      'button',
-      {
-        style: 'padding:4px 10px',
-        title: 'Speed ' + v + '%',
-        onclick: () => {
-          sp.setv(v);
-          E.speed = v;
-          au.playbackRate = v / 100;
-        }
-      },
-      v + '%'
-    );
   const engBtn = h('button', {
       style: 'flex:none;align-self:stretch;padding:0 14px;font-size:13px;border-radius:12px',
       title:
@@ -578,6 +592,8 @@ async function openAudioEditor(o = {}) {
     E.speed = p.speed || 100;
     sp.setv(E.speed);
     au.playbackRate = E.speed / 100;
+    E.semi = p.semi || 0;
+    pt.setv(E.semi);
     E.vol = p.vol ?? 100;
     volR.value = E.vol;
     au.volume = E.vol / 100;
@@ -610,6 +626,7 @@ async function openAudioEditor(o = {}) {
                 (p.loop ? ', loop' : '') +
                 ', speed ' +
                 (p.speed || 100) +
+                (p.semi ? ', pitch ' + (p.semi > 0 ? '+' : '') + p.semi : '') +
                 '%, volume ' +
                 (p.vol ?? 100) +
                 '%',
@@ -654,6 +671,7 @@ async function openAudioEditor(o = {}) {
           b: E.b,
           loop: E.loop,
           speed: E.speed,
+          semi: E.semi,
           vol: E.vol,
           pos: startPos()
         };
@@ -704,6 +722,7 @@ async function openAudioEditor(o = {}) {
       meta = {
         name,
         speed: E.speed,
+        semi: E.semi,
         vol: E.vol,
         loop: E.loop,
         eng: E.eng,
@@ -850,7 +869,7 @@ async function openAudioEditor(o = {}) {
           {cls: 'mut', style: 'font-size:12px;margin:-4px 0 8px'},
           'The file belongs to the audio library. Save keeps only the playback settings and presets in this card.'
         )
-      : null,
+      : '',
     h('div', {style: 'display:flex;gap:8px;align-items:stretch;margin-bottom:8px'}, nameIn, engBtn),
     presRow,
     cv,
@@ -880,9 +899,7 @@ async function openAudioEditor(o = {}) {
       'div',
       {cls: 'row', style: 'justify-content:center;gap:2px'},
       h('span', {cls: 'vl', title: 'Playback speed — drag up/down'}, ic('speed', 22), sp),
-      chip(50),
-      chip(75),
-      chip(100),
+      h('span', {cls: 'vl', title: 'Pitch in semitones — drag up/down'}, ic('music_note', 22), pt),
       sepE,
       linked ? null : trimB,
       linked ? null : normB,
@@ -970,6 +987,8 @@ async function openAudioEditor(o = {}) {
         pres();
         E.speed = it.speed || 100;
         sp.setv(E.speed);
+        E.semi = it.semi || 0;
+        pt.setv(E.semi);
         E.vol = it.vol ?? 100;
         vol.setv(E.vol);
         au.volume = E.vol / 100;

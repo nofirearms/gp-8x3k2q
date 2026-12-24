@@ -261,3 +261,13 @@ dialog.imw {
     display: none;
   }
 }
+
+/* v1.43: metronome and backing-track mini panel have the same height */
+.box .mp1{height:32px}
+.box .mp2{height:34px}
+.mp1 input[type=range]{margin-top:0;margin-bottom:0}
+.mp1 .btg{margin:0;height:32px}
+.mp1 .btb{box-sizing:border-box;height:32px;min-height:0;margin:0;padding-top:0;padding-bottom:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+#tree .fi.trash,#tree .fi.trash *{color:#ff5a5a!important;opacity:1}
+/* a draggable number with a menu keeps the hold frame and still drags on touch */
+.num.hold{touch-action:none}

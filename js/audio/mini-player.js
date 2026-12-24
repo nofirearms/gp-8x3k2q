@@ -76,7 +76,7 @@ function glMini() {
     gp.volume = (a.vol ?? 100) / 100;
     const lo0 = reg ? a.a : 0,
       lead = reg && a.pos != null && a.pos >= 0 && a.pos < lo0 - 0.005 ? a.pos : lo0;
-    gp.config(lo0, reg ? Math.min(a.b, buf.duration) : buf.duration, !!a.loop, (a.speed || 100) / 100, lead);
+    gp.config(lo0, reg ? Math.min(a.b, buf.duration) : buf.duration, !!a.loop, (a.speed || 100) / 100, lead, a.semi || 0);
     gp.pos = gp.lo;
     if (a.pos != null && a.pos >= gp.lo && a.pos < gp.b - 0.02) gp.pos = a.pos;
     ui();
@@ -200,7 +200,7 @@ function miniPlayer() {
     bar = h('div', {}, g.bar, n.bar);
   let cur = g;
   const pick = a => {
-    const x = a && a.eng == 'native' ? n : g;
+    const x = a && a.eng == 'native' && !a.semi ? n : g;
     if (x !== cur) {
       cur.stop();
       cur = x;

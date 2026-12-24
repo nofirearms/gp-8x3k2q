@@ -141,9 +141,10 @@ const ic = (n, s = 20) => {
 };
 
 /* diagram marker toggles */
-IC.no_number =
-  'M20 10V8h-4V4h-2v4h-4V4H8v4H4v2h4v4H4v2h4v4h2v-4h4v4h2v-4h4v-2h-4v-4h4zm-6 4h-4v-4h4v4zM3.3 2L22 20.7 20.7 22 2 3.3z';
-IC.new_number = 'M10 7H8v4H4v2h4v4h2v-4h4v-2h-4V7zm10 11h-2V7.38L15 8.4V6.7l4.7-1.7H20v13z';
+/* new number: marks one after another / marks at the same time */
+IC.dots_row = 'M7 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm10 0a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z';
+IC.dots_col = 'M12 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z';
+IC.sort = 'M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z';
 
 /* image view modes */
 IC.view_one = 'M3 5h18v14H3V5zm2 2v10h14V7H5z';

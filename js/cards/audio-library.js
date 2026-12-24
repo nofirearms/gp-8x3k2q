@@ -74,6 +74,7 @@ function linkAud(c, a) {
     link: true,
     name: a.name || 'audio',
     speed: a.speed,
+    semi: a.semi,
     vol: a.vol,
     loop: a.loop,
     eng: a.eng,
@@ -142,6 +143,7 @@ function audioLibDlg() {
     const sm = [
         a.speed && a.speed != 100 ? a.speed + '%' : '',
         a.vol != null && a.vol != 100 ? 'vol ' + a.vol + '%' : '',
+        a.semi ? (a.semi > 0 ? '+' : '') + a.semi + ' st' : '',
         a.loop ? 'loop' : '',
         a.b > a.a ? a.a.toFixed(1) + '–' + a.b.toFixed(1) + 's' : ''
       ]

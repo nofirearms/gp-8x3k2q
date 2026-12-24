@@ -22,6 +22,22 @@ let qf = '',
   qc = '',
   hideEmpty = true;
 const NEWF = new Set();
+const CARD_SORTS = [
+  ['next', 'Next training'],
+  ['last', 'Last training'],
+  ['created', 'Date created'],
+  ['name', 'Name']
+];
+const sortName = () => (CARD_SORTS.find(x => x[0] == (S.set.sort || 'next')) || CARD_SORTS[0])[1];
+/* default direction: name A→Z, last trained / created newest first, next training soonest first */
+function cardCmp(a, b) {
+  const k = S.set.sort || 'next',
+    byName = () => (a.name || 'Untitled').localeCompare(b.name || 'Untitled', undefined, {numeric: true});
+  if (k == 'name') return byName();
+  if (k == 'last') return (b.last || 0) - (a.last || 0) || byName();
+  if (k == 'created') return (b.created || 0) - (a.created || 0) || byName();
+  return String(a.due).localeCompare(String(b.due)) || byName();
+}
 let showAF = false,
   showND = false,
   showArC = false,
@@ -291,7 +307,8 @@ function libView(r) {
             (selF === (f ? f.id : null) ? ' on' : '') +
             (n || inf || (f && f.pin) ? '' : ' dim') +
             (f && f.state == 'Archived' ? ' arch' : '') +
-            (inf ? ' info' : ''),
+            (inf ? ' info' : '') +
+            (f && f.trash ? ' trash' : ''),
           style: 'margin-left:' + d * 14 + 'px' + (f && fcol(f) ? ';color:' + fcol(f) : ''),
           oncontextmenu: e => {
             e.preventDefault();
@@ -359,7 +376,7 @@ function libView(r) {
     };
     const rows = [row(null, 0)];
     (function w(p, d) {
-      kids(p).forEach(f => {
+      [...kids(p)].sort((a, b) => !!a.trash - !!b.trash).forEach(f => {
         if (okf(f)) {
           rows.push(row(f, d));
           if (!f.collapsed || q) w(f.id, d + 1);
@@ -435,7 +452,7 @@ function libView(r) {
         .sort(
           (a, b) =>
             (isInfoCard(b) && (b.state || 'Active') != 'Archived') -
-              (isInfoCard(a) && (a.state || 'Active') != 'Archived') || (a.due < b.due ? -1 : 1)
+              (isInfoCard(a) && (a.state || 'Active') != 'Archived') || cardCmp(a, b) * (S.set.sortRev ? -1 : 1)
         );
     curCs = cs;
     cl.replaceChildren(
@@ -603,16 +620,9 @@ function libView(r) {
         'button',
         {
           cls: 'ib',
-          title: 'New folder inside the selected folder',
-          onclick: () => {
-            let f = FMAP().get(selF);
-            if (f && f.trash) f = null;
-            if (f) f.collapsed = false;
-            folderDlg(
-              {id: uid(), name: '', p: f ? f.id : null, deck: S.deck, algo: 'constant', startFreq: 1},
-              true
-            );
-          }
+          title: 'New folder',
+          onclick: () =>
+            folderDlg({id: uid(), name: '', p: null, deck: S.deck, algo: 'constant', startFreq: 1}, true)
         },
         ic('create_new_folder', 20)
       ),
@@ -721,6 +731,37 @@ function libView(r) {
         ic('select_all', 20)
       ),
 
+      holdBtn(
+        h(
+          'button',
+          {
+            cls: 'ib',
+            title: 'Sort: ' + sortName() + (S.set.sortRev ? ', reversed' : '') + ' — click: reverse order · right click / long press: sort by',
+            style: 'border-radius:50%',
+            onclick: () => {
+              S.set.sortRev = !S.set.sortRev;
+              save();
+              draw();
+              toast(sortName() + (S.set.sortRev ? ' · reversed' : ''));
+            }
+          },
+          h('span', {style: 'display:inline-flex' + (S.set.sortRev ? ';transform:scaleY(-1)' : '')}, ic('sort', 20))
+        ),
+        b =>
+            popMenu(
+              b,
+              'Sort by',
+              CARD_SORTS.map(([k, label]) => ({
+                label,
+                on: k == (S.set.sort || 'next'),
+                pick: () => {
+                  S.set.sort = k;
+                  save();
+                  draw();
+                }
+              }))
+            )
+      ),
       h('button', {cls: 'g', onclick: () => newCard()}, ic('add', 18), 'Card')
     ),
     h(
