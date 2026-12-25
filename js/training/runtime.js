@@ -1,6 +1,30 @@
 /* training/runtime.js — Training runtime: parts, timers, pause, statistics counters, finishing a card */
 
 /* training runtime */
+/* the backing track chosen for a part; a deleted track means the metronome again */
+const partTrack = (c, p) => (p.bt && (c.auds || []).find(a => a.kind == 'bt' && a.id === p.bt)) || null;
+/* stops the backing track that a part has started */
+function partQuiet() {
+  if (V.partBt && BT.playing() && BT.key() === V.partBt) BT.stop();
+  V.partBt = null;
+}
+/* starts what the running part asks for: its backing track (at the tempo of the part), the metronome or silence */
+function partSound(c, p) {
+  const a = p.met ? partTrack(c, p) : null;
+  if (a) {
+    metStop();
+    MINI && MINI.mp && MINI.mp.stop();
+    V.partBt = a.id;
+    if (BT.playing() && BT.key() === a.id) BT.live({bpm: M.bpm});
+    else BT.start({...btCfg(c, a), bpm: M.bpm}, a.id);
+    return;
+  }
+  partQuiet();
+  if (p.met) {
+    if (btOwn()) BT.stop();
+    if (!mt) metStart(M.bpm);
+  } else metStop();
+}
 function playPart(i) {
   const c = cur(),
     p = c && c.parts[i];
@@ -11,9 +35,7 @@ function playPart(i) {
   M.bpm = p.bpm || c.tempo;
   V.paused = null;
   rs(V.cur).over = false;
-  if (p.met) {
-    if (!mt) metStart(M.bpm);
-  } else metStop();
+  partSound(c, p);
   paintPanel();
   upd();
 }
@@ -39,6 +61,7 @@ function setBpm(c, p, v) {
   if (R.run && rp && rp.met && group.includes(rp)) {
     M.bpm = v;
     paintPanel();
+    if (V.partBt && BT.playing() && BT.key() === V.partBt) BT.live({bpm: v});
   }
 }
 function pauseAll() {
@@ -54,6 +77,7 @@ function pauseAll() {
     ids.forEach(id => (RS[id].run = false));
     V.paused = ids;
     metStop();
+    partQuiet();
   }
   upd();
 }
@@ -61,6 +85,7 @@ function stopRun() {
   R.run = false;
   rs(V.cur).over = false;
   metStop();
+  partQuiet();
   upd();
 }
 function leave() {
@@ -76,7 +101,7 @@ function enter() {
     const p = c.parts[R.pi];
     if (p) {
       M.bpm = p.bpm;
-      if (p.met) metStart(M.bpm);
+      partSound(c, p);
     }
   } else if (c.parts[0]) M.bpm = c.parts[0].bpm || c.tempo || 120;
 }

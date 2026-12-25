@@ -265,8 +265,9 @@ function libView(r) {
             f.id === selF ||
             fstate(f.id) == 'Info' ||
             f.pin ||
+            remDue(f) ||
             sub(f.id).includes(selF) ||
-            sub(f.id).some(i => (FMAP().get(i) || {}).state == 'Info' || (FMAP().get(i) || {}).pin)));
+            sub(f.id).some(i => (FMAP().get(i) || {}).state == 'Info' || (FMAP().get(i) || {}).pin || remDue(FMAP().get(i)))));
     const okf = f => {
       let v = okm.get(f.id);
       if (v === undefined) {
@@ -305,7 +306,7 @@ function libView(r) {
           cls:
             'fi' +
             (selF === (f ? f.id : null) ? ' on' : '') +
-            (n || inf || (f && f.pin) ? '' : ' dim') +
+            (n || inf || (f && f.pin) || remDue(f) ? '' : ' dim') +
             (f && fstate(f.id) == 'Archived' ? ' arch' : '') +
             (inf ? ' info' : '') +
             (f && f.trash ? ' trash' : ''),
@@ -321,6 +322,7 @@ function libView(r) {
             MLIST = true;
             $('#root').classList.add('mlist');
             fill();
+            if (remDue(f)) remPopup(f);
           }
         },
         hk
@@ -356,7 +358,8 @@ function libView(r) {
             : 'apps',
           18
         ),
-          f && f.pin ? h('span', {cls: 'fpin'}, ic('push_pin', 13)) : null
+          f && f.pin ? h('span', {cls: 'fpin'}, ic('push_pin', 13)) : null,
+          remDue(f) ? h('span', {cls: 'frem'}, '!') : null
         ),
         dts,
         h('span', {cls: 'fname', title: f ? f.name : ''}, f ? f.name : 'All'),

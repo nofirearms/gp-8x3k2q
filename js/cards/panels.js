@@ -128,19 +128,25 @@ function trainPanel(c) {
             },
             ic('link', 18)
           ),
-          h(
-            'button',
-            {
-              cls: 'ib' + (p.met ? ' g' : ''),
-              title: 'Metronome',
-              onclick: () => {
-                p.met = !p.met;
-                save();
-                if (R.run && R.pi == i) p.met ? metStart(p.bpm) : metStop();
-                draw();
-              }
-            },
-            ic('metronome', 18)
+          holdBtn(
+            h(
+              'button',
+              {
+                cls: 'ib' + (p.met ? ' g' : ''),
+                style: 'border-radius:50%',
+                title:
+                  (partTrack(c, p) ? 'Backing track: ' + partTrack(c, p).name : 'Metronome') +
+                  ' — click: on / off · right click / long press: choose',
+                onclick: () => {
+                  p.met = !p.met;
+                  save();
+                  if (R.run && R.pi == i) partSound(c, p);
+                  draw();
+                }
+              },
+              ic(partTrack(c, p) ? 'piano_keys' : 'metronome', 18)
+            ),
+            () => partSoundDlg(c, p, i)
           ),
           Object.assign(
             scr(p.bpm, {
@@ -715,4 +721,36 @@ function editPanel(c) {
       );
     })()
   ];
+}
+
+function partSoundDlg(c, p, i) {
+  const d = $('#md'),
+    cur0 = partTrack(c, p),
+    item = (a, icon, name) =>
+      h(
+        'div',
+        {
+          cls: 'fi' + ((a ? a.id : null) === (cur0 ? cur0.id : null) ? ' on' : ''),
+          onclick: () => {
+            if (a) p.bt = a.id;
+            else delete p.bt;
+            p.met = true;
+            save();
+            if (R.run && R.pi == i) partSound(c, p);
+            d.close();
+            draw();
+          }
+        },
+        ic(icon, 18),
+        h('span', {style: 'flex:1'}, name)
+      );
+  d.innerHTML = '';
+  d.classList.remove('wide');
+  d.append(
+    h('h3', {}, 'Sound of the part'),
+    item(null, 'metronome', 'Metronome'),
+    ...(c.auds || []).filter(a => a.kind == 'bt').map(a => item(a, 'piano_keys', a.name || 'Backing track')),
+    h('div', {cls: 'row'}, h('button', {onclick: () => d.close()}, 'Cancel'))
+  );
+  d.showModal();
 }

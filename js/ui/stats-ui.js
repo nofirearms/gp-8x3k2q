@@ -58,25 +58,30 @@ function statsModal(title, src, one = false, live = 0) {
         k,
         {sec: v.sec || 0, plays: v.plays || 0, added: v.added || 0}
       ]);
-    const days = [...Array(N)].map((_, i) => dkey(Date.now() - (N - 1 - i) * 864e5)),
+    /* N = 0: all time, from the first day that has any numbers */
+    const first = Object.keys(H).filter(k => /^\d{4}-/.test(k)).sort()[0] || today(),
+      span = N || Math.max(1, Math.round((Date.parse(today()) - Date.parse(first)) / 864e5) + 1),
+      days = [...Array(span)].map((_, i) => dkey(Date.now() - (span - 1 - i) * 864e5)),
       A = {};
     days.forEach(
       k =>
         (A[k] = {sec: (H[k] || {}).sec || 0, plays: (H[k] || {}).plays || 0, added: (H[k] || {}).added || 0})
     );
-    const sumSec = all.reduce((a, [, v]) => a + v.sec, 0),
-      created = all.reduce((a, [, v]) => a + v.added, 0),
-      totSec = one ? src.total || 0 : ((src.base && src.base.sec) || 0) + sumSec,
-      sess = all.filter(([, v]) => v.sec > 0).length,
-      todaySec = (H[today()] || {}).sec || 0,
-      pSec = days.reduce((a, k) => a + A[k].sec, 0);
+    const inPeriod = N ? days.map(k => A[k]) : all.map(([, v]) => v),
+      dated = inPeriod.reduce((a, v) => a + v.sec, 0),
+      trained = inPeriod.filter(v => v.sec > 0).length,
+      created = inPeriod.reduce((a, v) => a + v.added, 0),
+      /* all time also counts the time that has no date (kept from older versions) */
+      pSec = N ? dated : one ? src.total || 0 : ((src.base && src.base.sec) || 0) + dated,
+      period = N ? 'last ' + N + ' days' : 'all time',
+      todaySec = (H[today()] || {}).sec || 0;
     const row = (l, v) => [h('span', {cls: 'mut'}, l), h('b', {}, v)];
     d.append(
       h('h3', {}, 'Statistics · ' + title),
       h(
         'div',
         {cls: 'row', style: 'margin:0 0 6px'},
-        ...[7, 30, 90].map(n =>
+        ...[7, 30, 90, 0].map(n =>
           h(
             'button',
             {
@@ -86,7 +91,7 @@ function statsModal(title, src, one = false, live = 0) {
                 render();
               }
             },
-            n + ' days'
+            n ? n + ' days' : 'All time'
           )
         )
       ),
@@ -94,16 +99,10 @@ function statsModal(title, src, one = false, live = 0) {
         'div',
         {cls: 'stat'},
         ...row('Session training time (today)', hms(todaySec)),
-        ...row('Total training time', hms(totSec)),
-        ...row('Average training time (per day)', sess ? hms(Math.round(totSec / sess)) : '—'),
-        ...row('Training sessions (days)', sess),
-        ...(one
-          ? []
-          : [
-              ...row('Cards now', live),
-              ...row('Cards created (all time)', created),
-              ...row('Last ' + N + ' days: training time', hms(pSec))
-            ])
+        ...row('Training time (' + period + ')', hms(pSec)),
+        ...row('Average training time per day (' + period + ')', trained ? hms(Math.round(dated / trained)) : '—'),
+        ...(one || N ? [] : row('Cards now', live)),
+        ...(one ? [] : row('Cards created (' + period + ')', created))
       ),
       h('h3', {}, 'Training time per day'),
       bars(

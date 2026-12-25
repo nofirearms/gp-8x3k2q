@@ -271,3 +271,5 @@ dialog.imw {
 #tree .fi.trash,#tree .fi.trash *{color:#ff5a5a!important;opacity:1}
 /* a draggable number with a menu keeps the hold frame and still drags on touch */
 .num.hold{touch-action:none}
+.fico{position:relative}
+.frem{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 15px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #f00;pointer-events:none}

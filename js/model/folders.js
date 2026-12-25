@@ -49,6 +49,10 @@ const archDue = cs => {
     if (inArch(c)) c.due = t;
   });
 };
+/* folder reminder: {on, mode: 'date' | 'period', date, days, msg, next} */
+const remOn = f => !!(f && f.rem && f.rem.on && f.rem.next);
+const remDue = f => remOn(f) && f.rem.next <= today();
+const inDaysKey = n => dkey(Date.now() + n * 864e5);
 const isInfoCard = c => {
   const s = fstate(c.folder);
   return s != 'Archived' && (c.state == 'Info' || s == 'Info');

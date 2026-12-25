@@ -402,7 +402,13 @@ function folderDlg(f, isNew) {
   }
   let nd = f.deck;
   const st0 = f.state || 'Active';
+  const rem = {on: false, mode: 'date', date: today(), days: 7, msg: '', ...(f.rem || {})},
+    remKey = () => [rem.on, rem.mode, rem.date, rem.days].join(),
+    rem0 = remKey();
   const ok = () => {
+    /* the next date is counted again only when the schedule was changed */
+    if (remKey() != rem0) rem.next = rem.mode == 'date' ? rem.date : inDaysKey(rem.days);
+    if (rem.on || f.rem) f.rem = rem;
     const n = nm.value.trim();
     if (isNew) {
       if (!n) {
@@ -591,8 +597,56 @@ function folderDlg(f, isNew) {
       tagsEd(f.cardTags, () => save())
     )
   );
+  const check = (label, on, set) =>
+      h(
+        'label',
+        {style: 'display:flex;gap:8px;align-items:center;margin:8px 4px'},
+        h('input', {type: 'checkbox', checked: on, style: 'width:auto', onchange: e => set(e.target.checked)}),
+        label
+      ),
+    dateF = fld('Date', h('input', {type: 'date', value: rem.date, onchange: e => (rem.date = e.target.value || today())})),
+    daysF = fld(
+      'Repeat every, days',
+      scr(rem.days, {label: 'Period, days', min: 1, max: 999, on: v => (rem.days = v)})
+    ),
+    remMode = () => {
+      dateF.style.display = rem.mode == 'date' ? '' : 'none';
+      daysF.style.display = rem.mode == 'period' ? '' : 'none';
+    };
+  const pageRem = h(
+    'div',
+    {style: 'display:none'},
+    check('Pinned (always visible in the tree)', !!f.pin, v => {
+      if (v) f.pin = true;
+      else delete f.pin;
+    }),
+    fld(
+      'Pin message (shown on hover)',
+      h('input', {value: f.pinMsg || '', oninput: e => (f.pinMsg = e.target.value.trim())})
+    ),
+    check('Reminder on', rem.on, v => (rem.on = v)),
+    fld(
+      'Remind',
+      h(
+        'select',
+        {
+          onchange: e => {
+            rem.mode = e.target.value;
+            remMode();
+          }
+        },
+        h('option', {value: 'date', selected: rem.mode == 'date'}, 'On a date'),
+        h('option', {value: 'period', selected: rem.mode == 'period'}, 'After a period')
+      )
+    ),
+    dateF,
+    daysF,
+    fld('Reminder message', h('textarea', {rows: 2, value: rem.msg, oninput: e => (rem.msg = e.target.value)}))
+  );
+  remMode();
   const pages = [
     ['main', 'Folder', pageMain],
+    ['rem', 'Pin & reminder', pageRem],
     ['def', 'Card defaults', pageDef]
   ];
   const tabBtns = pages.map(([id, l, pg]) =>
@@ -615,12 +669,61 @@ function folderDlg(f, isNew) {
     h('h3', {}, isNew ? 'New folder' : 'Folder'),
     h('div', {style: 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px'}, ...tabBtns),
     pageMain,
+    pageRem,
     pageDef,
     h('div', {cls: 'row'}, h('button', {cls: 'g', onclick: ok}, 'OK'))
   );
   d.showModal();
   grow(msg);
   if (isNew) nm.focus();
+}
+/* shown on a click on a folder whose reminder is due; Cancel keeps the "!" on the folder */
+function remPopup(f) {
+  const d = $('#md'),
+    r = f.rem,
+    date = h('input', {type: 'date', value: inDaysKey(r.days || 1), min: inDaysKey(1)}),
+    done = () => {
+      save();
+      d.close();
+      draw();
+    };
+  d.innerHTML = '';
+  d.classList.remove('wide');
+  d.append(
+    h('h3', {}, 'Reminder · ' + f.name),
+    h('div', {style: 'white-space:pre-wrap;margin:0 0 12px'}, r.msg || 'Reminder'),
+    r.mode == 'date' ? fld('Remind again on', date) : '',
+    h(
+      'div',
+      {cls: 'row'},
+      h(
+        'button',
+        {
+          cls: 'g',
+          onclick: () => {
+            if (r.mode == 'date') {
+              if (date.value <= today()) return toast('Choose a later date');
+              r.date = r.next = date.value;
+            } else r.next = inDaysKey(r.days);
+            done();
+          }
+        },
+        r.mode == 'date' ? 'Remind then' : 'Remind in ' + r.days + (r.days == 1 ? ' day' : ' days')
+      ),
+      h('button', {onclick: () => d.close()}, 'Cancel'),
+      h(
+        'button',
+        {
+          onclick: () => {
+            r.on = false;
+            done();
+          }
+        },
+        'Turn off'
+      )
+    )
+  );
+  d.showModal();
 }
 function algosDlg() {
   const d = $('#md');

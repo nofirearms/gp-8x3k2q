@@ -246,6 +246,13 @@ function btRow(c, a, i, mp) {
               () => {
                 if (BT.key() === a.id) BT.stop();
                 c.auds.splice(c.auds.indexOf(a), 1);
+                /* parts that used this track go back to the metronome */
+                const card = S.cards.find(x => x.id == c.id) || c;
+                card.parts.forEach((p, i) => {
+                  if (p.bt !== a.id) return;
+                  delete p.bt;
+                  if (R.run && R.pi == i && V.cur == c.id) partSound(card, p);
+                });
                 save();
                 draw();
               },
