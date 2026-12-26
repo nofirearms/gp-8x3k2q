@@ -8,16 +8,22 @@ const BT = (() => {
     NF = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
     NS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const SOUNDS = {
-    keys: {rhodes: 'Rhodes', piano: 'Piano', wurli: 'Wurli', organ: 'Organ', clav: 'Clav', pad: 'Pad'},
+    keys: {rhodes: 'Rhodes', piano: 'Piano', wurli: 'Wurli', organ: 'Organ', clav: 'Clav', pad: 'Pad',
+      warmpad: 'Warm pad', deep: 'Deep EP (sustain)', dub: 'Dub chord', dubpad: 'Dub pad'},
     bass: {
       finger: 'Finger',
       pick: 'Pick',
       slap: 'Slap',
       upright: 'Upright',
       fretless: 'Fretless',
-      synth: 'Synth'
+      synth: 'Synth',
+      sub: 'Sub 808',
+      reese: 'Reese',
+      moog: 'Fat analog',
+      growl: 'Driven'
     },
-    kit: {acoustic: 'Acoustic', brushes: 'Brushes', tight: 'Tight funk', boombap: 'Boom-bap', e808: '808'}
+    kit: {acoustic: 'Acoustic', brushes: 'Brushes', tight: 'Tight funk', boombap: 'Boom-bap', e808: '808',
+      punch: 'Punchy', studio: 'Modern studio', heavy: 'Heavy', crisp: 'Modern pop', click: 'Metronome'}
   };
   /* style: label, tempo, example chords, default sounds */
   const STY = {
@@ -328,6 +334,8 @@ const BT = (() => {
     playing = false,
     uiCb = null,
     key = null,
+    dout = null /* drum output of the hit being built */,
+    echo = null,
     mvol = null /* master volume changed in the card panel and not saved yet */,
     D = null;
   const subs = new Set(),
@@ -359,6 +367,19 @@ const BT = (() => {
     bus.k.connect(rg);
     rg.connect(rv);
     rv.connect(comp);
+    /* dub echo for the dub keys */
+    echo = ctx.createGain();
+    const dl = ctx.createDelay(1),
+      fb = ctx.createGain(),
+      lp = ctx.createBiquadFilter();
+    dl.delayTime.value = 0.38;
+    fb.gain.value = 0.42;
+    lp.frequency.value = 1100;
+    echo.connect(dl);
+    dl.connect(lp);
+    lp.connect(fb);
+    fb.connect(dl);
+    lp.connect(bus.k);
     const nl = (ctx.sampleRate * 2) | 0;
     noise = ctx.createBuffer(1, nl, ctx.sampleRate);
     const nd = noise.getChannelData(0);
@@ -391,7 +412,7 @@ const BT = (() => {
     }
     s.connect(fl);
     fl.connect(g);
-    g.connect(bus.d);
+    g.connect(dout || bus.d);
     s.start(t, R() * 1.5);
     s.stop(t + d + (att || 0) + 0.05);
   }
@@ -403,10 +424,18 @@ const BT = (() => {
     g.gain.setValueAtTime(v, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + d);
     o.connect(g);
-    g.connect(bus.d);
+    g.connect(dout || bus.d);
     o.start(t);
     o.stop(t + d + 0.02);
   }
+  /* soft clipping */
+  const shaper = k => {
+    const w = ctx.createWaveShaper(),
+      c = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) c[i] = Math.tanh(k * (i / 511.5 - 1)) / Math.tanh(k);
+    w.curve = c;
+    return w;
+  };
   /* drum kits built from parameters */
   const mkKit = p => ({
     k(t, v) {
@@ -417,7 +446,7 @@ const BT = (() => {
       g.gain.setValueAtTime(v * p.kv, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + p.kd);
       o.connect(g);
-      g.connect(bus.d);
+      g.connect(dout || bus.d);
       o.start(t);
       o.stop(t + p.kd + 0.02);
       if (p.kc) nz(t, 'highpass', 3000, 0.7, v * p.kc, 0.02);
@@ -547,8 +576,37 @@ const BT = (() => {
       rv: 0.25,
       rd: 0.3,
       rf: 1900
-    })
+    }),
+    punch: mkKit({kf0: 190, kf1: 52, ksw: 0.05, kd: 0.28, kv: 1.3, kc: 0.6, sf: 2600, sq: 0.6, sv: 1.15, sd: 0.16,
+      st: 200, stv: 0.9, std: 0.1, hf: 8500, hv: 0.42, rf2: 8800, rv: 0.3, rd: 0.35}),
+    studio: mkKit({kf0: 160, kf1: 45, ksw: 0.08, kd: 0.4, kv: 1.25, kc: 0.45, sf: 3200, sq: 0.45, sv: 1, sd: 0.24,
+      st: 185, stv: 0.8, std: 0.13, hf: 9800, hv: 0.38, ohd: 0.32, rf2: 9800, rv: 0.28, rd: 0.45}),
+    heavy: mkKit({kf0: 140, kf1: 38, ksw: 0.1, kd: 0.55, kv: 1.4, kc: 0.35, sf: 1500, sq: 0.45, sv: 1.25, sd: 0.28,
+      st: 155, stv: 1, std: 0.18, hf: 7000, hv: 0.36, rf2: 6800, rv: 0.3, rd: 0.5}),
+    crisp: mkKit({kf0: 210, kf1: 48, ksw: 0.035, kd: 0.34, kv: 1.3, kc: 0.7, sf: 3000, sq: 0.8, sv: 1, sd: 0.13,
+      st: 240, stv: 0.5, std: 0.06, clap: 1, hf: 10500, hv: 0.45, ohd: 0.25, rf2: 10000, rv: 0.25, rd: 0.3}),
+    /* plain metronome: the style's drums are silent, the scheduler clicks the beats */
+    click: {k() {}, sn() {}, rim() {}, hat() {}, oh() {}, ride() {}}
   };
+  /* the modern kits are driven into soft clipping */
+  const DRIVE = {punch: 2, studio: 1.6, heavy: 2.8, crisp: 1.8},
+    driven = (name, kit) => {
+      if (!DRIVE[name]) return kit;
+      const w = shaper(DRIVE[name]);
+      w.connect(bus.d);
+      return Object.fromEntries(
+        Object.entries(kit).map(([k, f]) => [
+          k,
+          (...a) => {
+            dout = w;
+            f.apply(kit, a);
+            dout = null;
+          }
+        ])
+      );
+    };
+  let dKey = '',
+    dKit = null;
   /* keys */
   const K = {
     n(t, notes, dur, vel) {
@@ -571,6 +629,38 @@ const BT = (() => {
           o.stop(t1);
           return o;
         };
+      /* dark sustained sounds: [waves as [type, ratio, level, detune], cutoff, attack, release, echo, level] */
+      const DK = {
+        warmpad: [[['sawtooth', 1, 0.35, -9], ['sawtooth', 1, 0.35, 9], ['sine', 0.5, 0.35]], 800, 0.35, 1.4, 0, 0.8],
+        deep: [[['sine', 1, 1], ['triangle', 1, 0.45, 5], ['sine', 2, 0.15]], 1400, 0.008, 1.8, 0, 0.9],
+        dub: [[['sawtooth', 1, 0.45, -8], ['square', 1, 0.25, 8]], 900, 0.006, 0.25, 0.7, 0.9],
+        dubpad: [[['triangle', 1, 0.8, -12], ['triangle', 1, 0.8, 12], ['sawtooth', 0.5, 0.2]], 650, 0.18, 1.2, 0.45, 0.9]
+      }[inst];
+      if (DK) {
+        const [waves, cut, att, rel, send, lvl] = DK,
+          fl = ctx.createBiquadFilter(),
+          hold = t + Math.max(att + 0.02, inst === 'dub' ? Math.min(dur, 0.18) : dur),
+          e = hold + rel;
+        fl.type = 'lowpass';
+        fl.frequency.value = cut;
+        out.gain.setValueAtTime(0, t);
+        out.gain.linearRampToValueAtTime(sc * lvl, t + att);
+        out.gain.setValueAtTime(sc * lvl, hold);
+        out.gain.linearRampToValueAtTime(0, e);
+        out.connect(fl);
+        fl.connect(dst);
+        if (send) {
+          const s = ctx.createGain();
+          s.gain.value = send;
+          fl.connect(s);
+          s.connect(echo);
+        }
+        notes.forEach(n => {
+          const f = 440 * 2 ** ((n - 69) / 12);
+          waves.forEach(([ty, m, a, det]) => osc(ty, f * m, a, t, e + 0.02, det));
+        });
+        return;
+      }
       if (inst === 'organ') {
         const e = t + Math.max(0.06, dur) + 0.1;
         out.gain.setValueAtTime(0, t);
@@ -767,6 +857,47 @@ const BT = (() => {
     n(t, n, dur, v) {
       const kind = cfg.bass,
         d = Math.max(0.08, dur);
+      /* thick synth basses: [waves as [type, ratio, level, detune], cutoff from, to, level, drive] */
+      const SB = {
+        sub: [[['sine', 1, 1], ['triangle', 1, 0.35], ['sine', 2, 0.12]], 900, 500, 0.85, 1.5],
+        reese: [[['sawtooth', 1, 0.45, -16], ['sawtooth', 1, 0.45, 16], ['sine', 1, 0.7]], 800, 420, 0.6, 0],
+        moog: [[['sawtooth', 1, 0.55], ['square', 1, 0.35, -7], ['sine', 1, 0.6]], 1500, 280, 0.6, 1.6],
+        growl: [[['sawtooth', 1, 0.6, 6], ['square', 2, 0.18], ['sine', 1, 0.6]], 1900, 600, 0.45, 3]
+      }[kind];
+      if (SB) {
+        const [waves, f0, f1, lvl, drv] = SB,
+          f = 440 * 2 ** ((n - 69) / 12),
+          mix = ctx.createGain(),
+          fl = ctx.createBiquadFilter(),
+          g = ctx.createGain();
+        fl.type = 'lowpass';
+        fl.Q.value = 2;
+        fl.frequency.setValueAtTime(f0, t);
+        fl.frequency.exponentialRampToValueAtTime(f1, t + 0.18);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(v * lvl, t + 0.008);
+        g.gain.setTargetAtTime(0, t + d * 0.85, 0.05);
+        waves.forEach(([ty, m, a, det]) => {
+          const o = ctx.createOscillator(),
+            og = ctx.createGain();
+          o.type = ty;
+          o.frequency.value = f * m;
+          o.detune.value = det || 0;
+          og.gain.value = a;
+          o.connect(og);
+          og.connect(mix);
+          o.start(t);
+          o.stop(t + d + 0.4);
+        });
+        if (drv) {
+          const w = shaper(drv);
+          mix.connect(w);
+          w.connect(fl);
+        } else mix.connect(fl);
+        fl.connect(g);
+        g.connect(bus.b);
+        return;
+      }
       if (kind === 'synth') {
         const f = 440 * 2 ** ((n - 69) / 12),
           o = ctx.createOscillator(),
@@ -1448,7 +1579,7 @@ const BT = (() => {
         const nt = voice(cAt(k), st);
         add(k, (t, bs) => K.n(t, nt, bs * 0.42, 0.7));
       });
-      if (last) [36, 40, 44].forEach(k => add(k, t => D.sn(t, 0.5)));
+      if (bi % 8 === 7 && R() < 0.5) [36, 40, 44].forEach(k => add(k, t => D.sn(t, 0.45)));
     } else if (st === 'ballad') {
       for (let b = 0; b < 4; b++) {
         add(b * 12, t => D.ride(t, b % 2 ? 0.9 : 0.65));
@@ -1658,9 +1789,15 @@ const BT = (() => {
           stop();
           return;
         }
-        D = KITS[cfg.kit] || KITS[(STY[cfg.style] || STY.jazz).kit];
+        const kn = KITS[cfg.kit] ? cfg.kit : (STY[cfg.style] || STY.jazz).kit;
+        if (dKey !== kn) {
+          dKey = kn;
+          dKit = driven(kn, KITS[kn]);
+        }
+        D = dKit;
         plan = planBar(barIdx, bars, cfg.style);
       }
+      if (tick % 12 === 0 && cfg.kit === 'click') tone(nextT, tick ? 1100 : 1650, tick ? 0.7 : 1, 0.05);
       if (tick % 12 === 0) uiQ.push({time: nextT, bar: barIdx % bars.length, beat: tick / 12 + 1});
       const bs = 60 / cfg.bpm,
         hm = HUM[cfg.style] || 0.008;

@@ -141,16 +141,28 @@ function btBar(c, met) {
       }
       if (!names.length) return;
       const i = (BT.now()?.bar || 0) % names.length,
-        list = new Set(names).size > 1 ? [names[i], names[(i + 1) % names.length]] : [names[0]],
-        k = list.join('|');
+        many = new Set(names).size > 1,
+        list = many ? [names[i], names[(i + 1) % names.length]] : [names[0], names[0]],
+        k = list.join('|') + many;
       if (plates.dataset.k === k) return;
       plates.dataset.k = k;
-      plates.style.gridTemplateColumns = 'repeat(' + list.length + ',minmax(0,1fr))';
-      plates.replaceChildren(...list.map((n, j) => h('div', {cls: 'btb' + (j ? '' : ' on')}, n)));
+      plates.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
+      plates.replaceChildren(
+        ...list.map((n, j) => h('div', {cls: 'btb' + (j ? (many ? '' : ' off') : ' on')}, n))
+      );
+    },
+    /* the sounding plate fills up by quarters of the 4/4 bar */
+    beats = () => {
+      const el = plates.firstChild,
+        p = (BT.now()?.beat || 0) * 25;
+      if (el)
+        el.style.backgroundImage =
+          'linear-gradient(90deg,color-mix(in srgb,currentColor 30%,transparent) ' + p + '%,transparent ' + p + '%)';
     },
     loop = () => {
       if (!bar.isConnected || !btOwn()) return;
       chords();
+      beats();
       raf = requestAnimationFrame(loop);
     };
   const upd = () => {
