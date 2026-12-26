@@ -388,7 +388,8 @@ const BT = (() => {
   const master = () => mvol ?? vols().master;
   function setMix() {
     if (!bus) return;
-    const v = vols();
+    /* drums, bass and keys belong to the track / preset; old ones without a mix use the former common values */
+    const v = {...vols(), ...((cfg && cfg.mix) || {})};
     bus.d.gain.value = v.d;
     bus.b.gain.value = v.b;
     bus.k.gain.value = v.k;
@@ -1826,6 +1827,8 @@ const BT = (() => {
     if (!SOUNDS.keys[c.inst]) c.inst = s.keys;
     if (!SOUNDS.bass[c.bass]) c.bass = s.bass;
     if (!SOUNDS.kit[c.kit]) c.kit = s.kit;
+    const v = vols();
+    c.mix = {d: v.d, b: v.b, k: v.k, ...c.mix};
     return c;
   };
   function start(c, k) {
@@ -1890,6 +1893,7 @@ const BT = (() => {
     },
     live: p => {
       if (cfg) Object.assign(cfg, p);
+      if (p.mix) setMix();
     },
     bpm: () => (cfg ? cfg.bpm : 0),
     now: () => (playing ? pos : null),

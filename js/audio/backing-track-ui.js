@@ -125,7 +125,7 @@ function btBar(c, met) {
         h('button', {cls: 'ib', title: 'Tempo +5', onclick: () => step(5)}, ic('chevron_right', 22)),
         val,
         h('button', {cls: 'ib g', title: 'Stop the backing track', onclick: () => BT.stop()}, ic('stop', 22)),
-        h('span', {cls: 'vl', title: 'Master volume — drag up/down'}, ic('volume_up', 18), vol),
+        h('span', {cls: 'vl mcol', title: 'Master volume (shared by all backing tracks) — drag up/down'}, ic('volume_up', 18), vol),
         keepB
       )
     );
@@ -148,16 +148,14 @@ function btBar(c, met) {
       plates.dataset.k = k;
       plates.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
       plates.replaceChildren(
-        ...list.map((n, j) => h('div', {cls: 'btb' + (j ? (many ? '' : ' off') : ' on')}, n))
+        ...list.map((n, j) => h('div', {cls: 'btb' + (j ? (many ? '' : ' off') : ' on')}, h('span', {}, n)))
       );
     },
     /* the sounding plate fills up by quarters of the 4/4 bar */
     beats = () => {
       const el = plates.firstChild,
-        p = (BT.now()?.beat || 0) * 25;
-      if (el)
-        el.style.backgroundImage =
-          'linear-gradient(90deg,color-mix(in srgb,currentColor 30%,transparent) ' + p + '%,transparent ' + p + '%)';
+        p = (((BT.now()?.beat || 1) - 1) * 100) / 3;
+      if (el) el.style.setProperty('--fill', p + '%');
     },
     loop = () => {
       if (!bar.isConnected || !btOwn()) return;
@@ -312,7 +310,8 @@ function btDlg(o = {}) {
         bass: base.bass || '',
         kit: base.kit || '',
         chords: base.chords,
-        root: base.root || ''
+        root: base.root || '',
+        mix: {...base.mix}
       });
   const sel = (map, key) => {
     const s = h(
@@ -422,7 +421,8 @@ function btDlg(o = {}) {
     inst: cfg.inst,
     bass: cfg.bass,
     kit: cfg.kit,
-    chords: tx()
+    chords: tx(),
+    mix: {...cfg.mix}
   });
   const push = () => {
     if (mine()) {
@@ -454,7 +454,8 @@ function btDlg(o = {}) {
     bass: cfg.bass,
     kit: cfg.kit,
     chords: ta.value,
-    root: cfg.root || ''
+    root: cfg.root || '',
+    mix: {...cfg.mix}
   });
   const apply = p => {
     Object.assign(
@@ -466,9 +467,11 @@ function btDlg(o = {}) {
         bass: p.bass,
         kit: p.kit,
         chords: p.chords,
-        root: p.root || ''
+        root: p.root || '',
+        mix: {...p.mix}
       })
     );
+    Object.entries(mixIn).forEach(([k, el]) => k != 'master' && (el.value = String(cfg.mix[k])));
     styleSel.value = cfg.style;
     rootSel.value = cfg.root || '';
     keysSel.value = cfg.inst;
@@ -591,25 +594,30 @@ function btDlg(o = {}) {
     beat.textContent = 'bar ' + (e.bar + 1) + ' · beat ' + e.beat;
   });
   const vs = BT.vols(),
+    mixIn = {} /* drum, bass and keys sliders */,
     slider = (l, k) =>
       h(
         'div',
         {style: 'flex:1 1 0;min-width:0'},
-        h('div', {cls: 'mut', style: 'font-size:11px'}, l),
-        h('input', {
+        h('div', {cls: k == 'master' ? 'mcol' : 'mut', style: 'font-size:11px'}, l),
+        (mixIn[k] = h('input', {
           type: 'range',
           min: '0',
           max: '1',
           step: '.01',
-          value: String(k == 'master' ? BT.master() : vs[k]),
-          style: 'width:100%',
+          value: String(k == 'master' ? BT.master() : cfg.mix[k]),
+          style: 'width:100%' + (k == 'master' ? ';accent-color:var(--master)' : ''),
           oninput: e => {
-            vs[k] = +e.target.value;
-            if (k == 'master') BT.setMaster(null);
-            else BT.setMix();
+            if (k == 'master') {
+              vs.master = +e.target.value;
+              BT.setMaster(null);
+            } else {
+              cfg.mix[k] = +e.target.value;
+              push();
+            }
           },
-          onchange: () => save()
-        })
+          onchange: () => k == 'master' && save()
+        }))
       );
   const kd = e => {
     if (!d.open || e.ctrlKey || e.metaKey || e.altKey || e.code != 'Space') return;
@@ -794,7 +802,7 @@ function btDlg(o = {}) {
     beat,
     h(
       'div',
-      {style: 'display:flex;gap:8px;margin:2px 0 0', title: 'Volume — shared by all backing tracks'},
+      {style: 'display:flex;gap:8px;margin:2px 0 0', title: 'Master is shared by all backing tracks; drums, bass and keys are saved with the track or preset'},
       slider('Master', 'master'),
       slider('Drums', 'd'),
       slider('Bass', 'b'),
@@ -828,7 +836,8 @@ function btDlg(o = {}) {
             inst: e.inst || '',
             bass: e.bass || '',
             kit: e.kit || '',
-            chords: e.chords
+            chords: e.chords,
+            mix: {...(saved ? cfg.mix : e.mix)}
           })
         );
         BT.poke();
