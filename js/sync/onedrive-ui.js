@@ -12,7 +12,8 @@ function syText() {
       offline: 'Offline — changes will upload when the connection is back',
       signin: 'Please sign in again',
       error: 'Sync error: ' + (SY.err || 'unknown') + ' (will retry)',
-      off: 'Ready'
+      off: 'Ready',
+      stopped: 'Sync stopped — press “Sync now” to continue'
     }[SY.state] || ''
   );
 }
@@ -31,6 +32,8 @@ function syUi(s, e) {
     const p = b.querySelector('path');
     if (p) p.setAttribute('d', bad ? IC.cloud_off : IC.cloud);
   }
+  const sb = $('#systop');
+  if (sb) sb.style.display = SY.state == 'syncing' ? '' : 'none';
   const t = $('#sys');
   if (t) t.textContent = syText();
   const t2 = $('#sys2');

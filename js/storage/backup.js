@@ -1,11 +1,12 @@
 /* storage/backup.js — ZIP export / import of the whole database and statistics recalculation */
 
-async function zipBuild(ents) {
+async function zipBuild(ents, onStep) {
   const enc = new TextEncoder(),
     parts = [],
     cds = [];
   let off = 0;
   for (const {name, blob} of ents) {
+    if (onStep && cds.length % 20 == 0) onStep(cds.length, ents.length);
     const nb = enc.encode(name),
       u = new Uint8Array(await blob.arrayBuffer()),
       crc = crc32(u),
@@ -100,7 +101,30 @@ const MIMES = {
   },
   mimeOf = id => MIMES[(id.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
 async function exportAll() {
-  toast('Preparing export…');
+  const m = $('#md'),
+    pr = h('div', {}, 'Preparing export…'),
+    bar = h('progress', {max: 1, value: 0, style: 'width:100%'}),
+    row = h('div', {cls: 'row'});
+  let stop = false,
+    lost = 0;
+  const close = h('button', {onclick: () => m.close()}, 'Cancel'),
+    step = (t, i, n) => {
+      pr.textContent = t + ' ' + i + ' / ' + n;
+      bar.max = n || 1;
+      bar.value = i;
+    },
+    check = () => {
+      if (stop || !m.open) throw new Error('cancelled');
+    };
+  m.innerHTML = '';
+  m.classList.remove('wide');
+  row.append(close);
+  m.append(h('h3', {}, 'Export data'), pr, bar, row);
+  close.onclick = () => {
+    stop = true;
+    m.close();
+  };
+  if (!m.open) m.showModal();
   const EXT = {
       'image/png': 'png',
       'image/jpeg': 'jpg',
@@ -121,6 +145,7 @@ async function exportAll() {
     if (seen.has(id)) return seen.get(id);
     const b = await mGet(id);
     if (!b) {
+      lost++;
       seen.set(id, '');
       return '';
     }
@@ -148,7 +173,29 @@ async function exportAll() {
       kk.alib = (kk.alib || []).filter(x => x.id);
       data.decks.push(kk);
     }
+    /* on a phone most media is only in OneDrive: fetch it first, several files at a time */
+    const ids = [
+      ...new Set(
+        S.cards.flatMap(c => [
+          ...(c.imgs || []).filter(x => !x.vid && !x.fb).map(x => x.id),
+          ...(c.auds || []).filter(x => x.kind != 'bt').map(x => x.id)
+        ])
+      )
+    ].filter(Boolean);
+    let got = 0;
+    await pool(ids, 4, async id => {
+      if (stop || !m.open) return;
+      await mGet(id);
+      step('Collecting media', ++got, ids.length);
+    });
+    check();
+    let done = 0;
     for (const c of S.cards) {
+      check();
+      if (++done % 50 == 0) {
+        step('Packing cards', done, S.cards.length);
+        await new Promise(r => setTimeout(r));
+      }
       const k = JSON.parse(JSON.stringify(c));
       for (const im of k.imgs || []) if (!im.vid && !im.fb) im.id = await nameOf(im.id);
       for (const a of k.auds || []) if (a.kind != 'bt') a.id = await nameOf(a.id);
@@ -157,8 +204,29 @@ async function exportAll() {
       data.cards.push(k);
     }
     ents.unshift({name: 'data.json', blob: new Blob([JSON.stringify(data)], {type: 'application/json'})});
-    await saveFile('guitar-practice-backup-' + today() + '.zip', await zipBuild(ents), m => toast(m));
+    const zip = await zipBuild(ents, (i, n) => {
+      check();
+      step('Building the archive', i, n);
+    });
+    check();
+    pr.textContent =
+      'Ready: ' +
+      (zip.size / 1048576).toFixed(1) +
+      ' MB' +
+      (lost ? ' (' + lost + ' media file(s) unavailable and not included)' : '');
+    close.textContent = 'Close';
+    /* saved by a separate tap: an installed app may block a download started long after the click */
+    row.prepend(
+      h(
+        'button',
+        {cls: 'g', onclick: () => saveFile('guitar-practice-backup-' + today() + '.zip', zip, t => toast(t))},
+        ic('download', 18),
+        'Save file'
+      )
+    );
   } catch (e) {
+    if (e && e.message == 'cancelled') return;
+    m.close();
     toast('Export failed: ' + ((e && e.message) || e));
   }
 }

@@ -142,7 +142,7 @@ async function saveFile(name, blob, note) {
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 4000);
+  setTimeout(() => URL.revokeObjectURL(u), 120000);
   note('Exported ' + name);
 }
 const LAME = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';

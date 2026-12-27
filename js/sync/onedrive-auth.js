@@ -64,7 +64,7 @@ async function pool(a, n, f) {
   let i = 0;
   await Promise.all(
     Array.from({length: Math.min(n, a.length)}, async () => {
-      while (i < a.length) {
+      while (i < a.length && !SY.stop) {
         const x = a[i++];
         await f(x);
       }
@@ -144,6 +144,11 @@ function syLogDlg() {
       'div',
       {cls: 'row'},
       h('button', {cls: 'g', onclick: () => syncRun('manual')}, ic('cloud', 18), 'Sync now'),
+      h(
+        'button',
+        {id: 'systop', onclick: syStop, style: SY.state == 'syncing' ? '' : 'display:none'},
+        'Stop'
+      ),
       h(
         'button',
         {

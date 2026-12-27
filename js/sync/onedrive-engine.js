@@ -541,6 +541,11 @@ async function syPull(st) {
         statsMerge(c, S.cards[i]);
         ex = b0 !== sg(c);
       }
+      (c.parts || []).forEach(p => {
+        if (!p.bpm) p.bpm = c.tempo || 120;
+      });
+      /* the hash is set together with the card: an autosave in the middle of a download must not see it as a local change */
+      e.h = hs(JSON.stringify(c));
       if (i < 0) S.cards.push(c);
       else S.cards[i] = c;
       e.etag = it.eTag;
@@ -557,12 +562,17 @@ async function syPull(st) {
       [...(c.imgs || []), ...(c.auds || [])].forEach(m => {
         if (m.id) st.up[m.id] = 1;
       });
+      if (applied.length % 100 == 0) {
+        await flush();
+        await idbPut('k', 'sync', st);
+      }
     });
   } catch (e) {
     perr = e;
     syLog('Download failed: ' + (e.message || e), 'err');
   }
   syCapEnd('dl', 'card(s) downloaded');
+  if (SY.stop) perr = new Error('stopped');
   if (
     gone.length > 20 &&
     gone.length > S.cards.length * 0.2 &&
@@ -612,7 +622,7 @@ async function syPull(st) {
   try {
     for (const dk of S.decks)
       for (const a of dk.alib || []) {
-        if (!a.id) continue;
+        if (!a.id || SY.stop) continue;
         if (!(await mGet0(a.id))) {
           SY.fail.delete(a.id);
           syCap('dl', '↓ audio library file ' + (a.name || a.id), 'dl');
@@ -625,6 +635,7 @@ async function syPull(st) {
   }
   if (!items.length && !n && !gone.length && !ch) syLog('Pull: nothing new on OneDrive');
   if (perr) throw perr;
+  syCheck();
   if (nd) st.delta = nd;
 }
 /* --- push --- */
@@ -677,6 +688,7 @@ async function syPush(st) {
       syCap('ul', '✕ deleted on OneDrive: ' + id + (r.status == 404 ? ' (already gone)' : ''), 'up');
     } else throw new Error('del ' + r.status);
   });
+  syCheck();
   await pool(ids, 4, async id => {
     const e0 = st.cards[id],
       m0 = e0 && e0.mod,
@@ -715,9 +727,11 @@ async function syPush(st) {
     syUi('syncing');
     if (n % 50 == 0) syPut(st);
   });
+  syCheck();
   st.lu = st.lu || {};
   for (const dk of S.decks)
     for (const m of dk.alib || []) {
+      syCheck();
       if (m.id && !st.lu[m.id]) {
         const b = await mGet0(m.id);
         if (b) {
@@ -736,6 +750,7 @@ async function syPush(st) {
   syCapEnd('md', 'media file(s) uploaded');
   syCapEnd('ul', 'card(s) uploaded or deleted');
   for (const k of ['meta', 'legacy']) {
+    syCheck();
     const e = st.fx[k];
     if (!e.dirty) continue;
     const js = k == 'meta' ? syMeta() : JSON.stringify(S.legacy || null),
@@ -747,6 +762,15 @@ async function syPush(st) {
     syLog('↑ ' + (k == 'meta' ? 'folders and settings' : 'practice history') + ' uploaded', 'up');
   }
 }
+function syCheck() {
+  if (SY.stop) throw new Error('stopped');
+}
+/* stop button: files already in transfer finish, nothing new starts; auto-sync waits for "Sync now" */
+function syStop() {
+  if (!SY.busy || SY.stop) return;
+  SY.stop = SY.paused = true;
+  syLog('Stopping… auto-sync is paused until “Sync now”', 'warn');
+}
 async function syncRun(why) {
   if (window.ACTIVE === false) return;
   const st = SY.st;
@@ -755,6 +779,8 @@ async function syncRun(why) {
     if (why == 'manual') syLog('A sync is already running — please wait');
     return SY.busy;
   }
+  if (why == 'manual') SY.paused = false;
+  else if (SY.paused) return;
   if (!navigator.onLine) {
     syLog('Offline — sync postponed', 'warn');
     syUi('offline');
@@ -797,9 +823,14 @@ async function syncRun(why) {
       syUi('ok');
       if (man) toast('Sync finished');
     } catch (e) {
-      console.error(e);
       await idbPut('k', 'sync', st);
       syFlush();
+      if (e.message == 'stopped') {
+        syLog('Sync stopped', 'warn');
+        syUi('stopped');
+        return;
+      }
+      console.error(e);
       syLog(
         'Sync failed: ' +
           (e.message == 'signin'
@@ -812,6 +843,7 @@ async function syncRun(why) {
       syUi(e.message == 'signin' ? 'signin' : e instanceof TypeError ? 'offline' : 'error', e);
     } finally {
       SY.busy = null;
+      SY.stop = false;
       SY.buf = null;
     }
   })();
