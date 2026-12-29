@@ -275,7 +275,7 @@ async function gf(p, o = {}, n = 0) {
       ...o,
       headers: {...(o.headers || {}), Authorization: 'Bearer ' + t}
     });
-  if ((r.status == 429 || r.status == 503) && n < 4) {
+  if ([429, 502, 503, 504].includes(r.status) && n < 4) {
     const w = +r.headers.get('Retry-After') || 2;
     syLog(
       'OneDrive asked to slow down (HTTP ' + r.status + ') — waiting ' + w + ' s, retry ' + (n + 1) + '/4',

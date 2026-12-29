@@ -160,7 +160,7 @@ function normalize() {
       p.min = p.min || 1;
       p.met = p.met !== false;
       p.loop = !!p.loop;
-      p.el = 0;
+      p.el = p.el || 0;
       p.bpm = p.bpm || c.tempo;
     });
     c.imgs.forEach(im => (im.strokes = im.strokes || []));

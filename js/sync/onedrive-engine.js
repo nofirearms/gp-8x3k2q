@@ -76,7 +76,9 @@ function syHook(ops, dels, mc, prev) {
     more = 0;
   for (const [id, , js] of ops) {
     const e = st.cards[id] || (st.cards[id] = {etag: '', h: '', mod: 0});
-    if (e.h !== hs(js)) {
+    /* a timer position alone is not a change: it is reset to zero at every start */
+    const old = prev && prev.get(id);
+    if (e.h !== hs(js) && !(old && syWhat(old, js) == 'parts.el')) {
       e.mod = now;
       st.dirty[id] = 1;
       ch = 1;
@@ -540,6 +542,8 @@ async function syPull(st) {
           b0 = sg(c);
         statsMerge(c, S.cards[i]);
         ex = b0 !== sg(c);
+        if (V.tabs.includes(id))
+          (c.parts || []).forEach((p, j) => (p.el = ((S.cards[i].parts || [])[j] || {}).el || 0));
       }
       (c.parts || []).forEach(p => {
         if (!p.bpm) p.bpm = c.tempo || 120;
@@ -781,6 +785,11 @@ async function syncRun(why) {
   }
   if (why == 'manual') SY.paused = false;
   else if (SY.paused) return;
+  /* no automatic sync while a training timer is running: try again after it stops */
+  else if (Object.values(RS).some(s => s.run)) {
+    syKick(15000, why);
+    return;
+  }
   if (!navigator.onLine) {
     syLog('Offline — sync postponed', 'warn');
     syUi('offline');
